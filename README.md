@@ -5,10 +5,10 @@
 ## Install on a phone
 
 1. Open the game online. In Chrome on Android, choose **Install app** or **Add to Home screen**. On iPhone or iPad, open the link in Safari and choose **Share → Add to Home Screen**.
-2. Launch from the home-screen icon while online. The game saves about **9.2 MB** for the illustrated story, bilingual narration, typing and word recordings.
+2. Launch from the home-screen icon while online. The game saves about **9.5 MB** for the illustrated story, narration, typing and word recordings.
 3. Tap **Tap to speak** or choose **Settings → Save speech for offline play** to download another **36.5 MB**. Wait for **Ready offline, including speech** in Settings before switching to airplane mode.
 
-The complete offline copy is about **45.7 MB**. Transfer size and device storage can differ. The speech recognition files stay on demand until you start the microphone or save them in Settings. If the device clears its cache, reconnect once to download them again.
+The complete offline copy is about **46.0 MB**. Transfer size and device storage can differ. The speech recognition files stay on demand until you start the microphone or save them in Settings. If the device clears its cache, reconnect once to download them again.
 
 ## Updating the game
 
@@ -18,7 +18,7 @@ If you still see an older version, choose **Settings → Refresh game files**. F
 
 ## Play
 
-1. Tap **Listen** on Owl’s letter to hear the picnic clues in English, then Polish. The full letter returns when the clues finish or you tap **Stop**. Read it in **EN** or **PL**, then choose **To the bakery**. Tap the envelope during play to check your picnic plan.
+1. Tap **Listen** to hear Owl’s full letter in English. The current paragraph lights up as you listen, then the Polish translation appears on screen. The letter stays open until you choose **To the bakery**. Use **EN** and **PL** to read at your own pace.
 2. Listen to the scene in English, then Polish. The text switches with the recording. Tap the speaker beside the Polish word to hear just that word.
 3. Choose **Tap to speak** and allow microphone access. The first attempt takes a moment while the Polish speech model loads. Wait for **Listening** and say the word once. The game checks automatically after a pause. You can also press **Finish**.
 4. Watch the scene change and follow each new clue. Choose **Surprise!** once the garden door opens.
@@ -35,7 +35,7 @@ Use **Type instead** and press Enter to play without a mic. You can leave out Po
 
 ## Speech and progress
 
-The opening clues, five challenges, five rewards and birthday ending each have a bilingual recording. **Stop** interrupts the reading. **Listen** starts it again from English. Choose **EN** or **PL** to read at your own pace. If your browser pauses automatic playback, tap the highlighted **Listen** button. Turn off **Read aloud automatically** in Settings to play on demand. Starting the microphone stops the narration.
+Tap the envelope during play to replay the letter, listen to the picnic clues or check your progress. The picnic clues, five challenges, five rewards and birthday ending each have a bilingual recording. **Stop** interrupts the reading. **Listen** starts it again from English. If your browser pauses automatic playback, tap the highlighted **Listen** button. Turn off **Read aloud automatically** in Settings to play on demand. Starting the microphone stops the narration.
 
 In memory mode, **Show word** makes the challenge narration available. All five word examples are recorded and work offline. See [credits](credits.html) for sources and licences.
 

@@ -196,7 +196,7 @@ function drawActions() {
   }
 }
 
-function readStory() {
+function readStory(button, display) {
   stopVoice();
   stopListening();
   notice();
@@ -204,24 +204,16 @@ function readStory() {
     if (error.name === 'NotAllowedError') {
       if (state.started) notice('Tap Listen to start the narration.');
     } else notice('Audio unavailable. Tap Listen to retry or use EN and PL to read.');
-  });
+  }, button, display);
 }
 
 function showStory() {
   const stage = current();
   const id = !state.started ? 'letter' : !stage ? 'birthday' : state.won ? stage.after : stage.before;
   const testing = !!stage && state.started && !state.won && state.recall && !hint;
-  Narrator.show(id, testing, (lang, [first, second], speaking) => {
+  Narrator.show(id, testing, (lang, [first, second]) => {
     if (id === 'letter') {
       $('#invitation').lang = lang;
-      if (speaking) {
-        $('#place').textContent = lang === 'en' ? 'Picnic clues' : 'Wskazówki';
-        $('#letter-title').textContent = storyPages.apple[lang][0];
-        $('#letter-body').innerHTML = `
-          <p class="clue"><img src="${art('bread')}" alt="">${storyPages.loaf[lang][0]}</p>
-          <p class="clue"><img src="${art('fruit')}" alt="">${storyPages.orchard[lang][0]}</p>`;
-        return;
-      }
       $('#letter-title').textContent = first;
       $('#letter-body').innerHTML = second;
       $('#place').textContent = lang === 'en' ? 'A letter from Owl' : 'List od Sowy';
@@ -385,9 +377,32 @@ function showLetter() {
     return `<li${current}><img src="${art(stage.item)}" alt=""><span>${stage.task}</span>
       <span role="img" aria-label="${done ? 'Done' : 'To do'}" class="box${done ? ' checked' : ''}">${done ? icon('tick') : ''}</span></li>`;
   }).join('');
-  showDialog('Owl’s letter', `${storyPages.letter.en[1]}
-    <details lang="pl"><summary>List po polsku</summary>${storyPages.letter.pl[1]}</details>
+  showDialog('Owl’s letter', `
+    <div class="letter-controls">
+      <button class="text-button" data-track="letter" data-label="Listen to letter">${icon('listen')}<span>Listen to letter</span></button>
+      <button class="text-button" data-track="clues" data-label="Picnic clues">${icon('listen')}<span>Picnic clues</span></button>
+    </div>
+    <div id="clues" hidden></div>
+    <div id="dialog-letter" class="letter-copy" lang="en"><h3>${storyPages.letter.en[0]}</h3>${storyPages.letter.en[1]}</div>
+    <details id="translation" lang="pl"><summary>List po polsku</summary>
+      <h3>${storyPages.letter.pl[0]}</h3>${storyPages.letter.pl[1]}</details>
     <h3>Picnic plan · ${completed} of ${total}</h3><ol id="plan">${tasks}</ol>`);
+}
+
+function readFromEnvelope(button) {
+  if (button.classList.contains('reading')) return Narrator.stop();
+  const clues = $('#clues');
+  clues.hidden = button.dataset.track !== 'clues';
+  readStory(button, lang => {
+    if (button.dataset.track === 'letter') {
+      $('#translation').open = lang === 'pl';
+    } else if (clues.lang !== lang) {
+      clues.lang = lang;
+      clues.innerHTML = `<h3>${storyPages.apple[lang][0]}</h3>
+        <p class="clue"><img src="${art('bread')}" alt="">${storyPages.loaf[lang][0]}</p>
+        <p class="clue"><img src="${art('fruit')}" alt="">${storyPages.orchard[lang][0]}</p>`;
+    }
+  });
 }
 
 function settings() {
@@ -398,7 +413,8 @@ function settings() {
     ${QuestApp.web ? '<div id="offline"></div><button class="text-button" id="refresh-game">Refresh game files</button>' : ''}
     <h3>How to play</h3>
     <p>Help Owl surprise Squirrel on her birthday. During the quest, tap the envelope to see the picnic plan.</p>
-    <p>Tap Listen for the picnic clues on Owl’s letter or to replay a scene. You’ll hear English first, then Polish. Select EN or PL to read at your own pace. If answers are hidden, choose Show word to unlock the narration.</p>
+    <p>Tap Listen to hear Owl’s letter in English. Its Polish translation follows on screen. Choose EN or PL to read at your own pace, then head to the bakery when you’re ready.</p>
+    <p>The picnic clues in the envelope and each scene play in English, then Polish. If answers are hidden, choose Show word to unlock the narration.</p>
     <p>Tap the speaker to hear a word, then tap the microphone. When you see “Listening”, say the word in Polish.</p>
     <p>The microphone stops after one try. Speech is checked on this device. You can also type without accent marks.</p>
     ${state.started && current() && (!state.recall || hint || state.won) ? `<h3>Pronunciation tip</h3><p>${current().tip}</p>` : ''}
@@ -436,6 +452,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (button.classList.contains('close')) return modal.close();
+  if (button.dataset.track) return readFromEnvelope(button);
   if (button.hasAttribute('data-voice')) return playWord(Number(button.dataset.voice), button);
   switch (button.id) {
     case 'read':
@@ -503,7 +520,7 @@ modal.addEventListener('change', e => {
 });
 modal.addEventListener('close', () => {
   // A restart can already be playing the opening by the time this event arrives.
-  if (playing && modal.contains(playing)) stopVoice();
+  if (Narrator.dialogReading || (playing && modal.contains(playing))) stopVoice();
   $('#dialog-notice').hidden = true;
 });
 actions.addEventListener('submit', e => {
@@ -543,5 +560,5 @@ if (QuestApp.web) QuestApp.startUpdates({
     if (phase) return 'Finish speaking first.';
     return '';
   },
-  busy: () => !!playing || !!document.querySelector('#read.reading')
+  busy: () => !!playing || Narrator.reading
 });

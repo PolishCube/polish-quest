@@ -170,7 +170,17 @@ dialog summary { font-size: 16px; color: var(--green); font-weight: 900; cursor:
 #invitation { padding: 4px 4% 5px; font-size: clamp(17px,1.32vw,20px); line-height: 1.32; }
 #letter-title { color: var(--green); }
 #letter-body p { margin-top: .42em; }
-#letter-body .clue { display: flex; align-items: center; gap: .7em; }
+.letter-copy .spoken {
+  background: #ffd77361; border-radius: 4px;
+  box-shadow: 0 0 0 3px #ffd77361, -5px 0 0 2px #bc701b;
+}
+.letter-controls { display: grid; grid-template-columns: 1.1fr 1fr; margin: 11px 0 15px; background: #f9df9e7a; border: 1px solid #bc701b78; border-radius: 12px; }
+.letter-controls button { color: var(--green); min-height: 42px; gap: .34em; padding: 3px 6px; font-size: clamp(14px,4vw,16px); }
+.letter-controls button + button { border-left: 1px solid #bc701b78; }
+.letter-controls .reading { color: #a3381b; }
+#dialog-letter h3, #translation h3, #clues h3 { font-size: 19px; margin-top: 7px; }
+#clues { background: #f6ce7761; border-radius: 10px; padding: 6px 12px; margin-bottom: 15px; }
+#clues .clue { display: flex; align-items: center; gap: .7em; }
 .clue img { width: 2.65em; height: 2.65em; object-fit: contain; filter: drop-shadow(0 2px 1px #702d1133); }
 #letter-body b, #content p b { color: #a3381b; font-weight: 900; }
 .illustration {

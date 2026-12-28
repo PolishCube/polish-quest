@@ -1,7 +1,7 @@
 'use strict';
 
-// Each recording includes both languages. The cue is the start of the Polish
-// section in seconds, so the captions track the audio even after buffering.
+// A cue marks the start of spoken Polish in the recording. Without a cue
+// the written translation appears when the English reading finishes.
 const storyPages = {
   bakery: {
     cue: 7.845,
@@ -58,13 +58,14 @@ const storyPages = {
     en: ['Happy birthday, Squirrel!', '“My favourite!” Squirrel hugs her apple as Owl passes the sandwiches around.'],
     pl: ['Wszystkiego najlepszego, Wiewiórko!', '„Moje ulubione!” Wiewiórka przytula jabłko, a Sowa rozdaje wszystkim kanapki.']
   },
+  clues: {cue: 9.39},
   letter: {
-    cue: 9.39,
+    paragraphs: [2.35, 9.3, 15.9],
     en: [document.querySelector('#letter-title').textContent, document.querySelector('#letter-body').innerHTML],
     pl: ['Umiesz dochować tajemnicy?', `
       <p>Zróbmy Wiewiórce niespodziankę! O zachodzie słońca urządzimy jej urodzinowy piknik w tajemniczym ogrodzie.</p>
       <p>Przyniesiesz <b>chleb</b> dla wszystkich i <b>czerwone jabłko</b> dla Wiewiórki? To jej ulubiony przysmak!</p>
-      <p>Pod starym dębem poczekam na ciebie z kluczem do ogrodu.</p>`]
+      <p>Pod starym dębem poczekam na ciebie z kluczem.</p>`]
   }
 };
 
@@ -76,70 +77,87 @@ const Narrator = (() => {
   const languages = controls.querySelectorAll('[data-lang]');
   let scene, language, caption, active;
 
-  function translate(lang, force = false) {
-    if (!force && language === lang) return;
+  function translate(lang) {
+    if (language === lang) return;
     language = lang;
     for (const button of languages) button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
-    caption(lang, storyPages[scene][lang], !!active?.started);
+    caption(lang, storyPages[scene][lang]);
   }
-  function updateButton() {
-    read.querySelector('use').setAttribute('href', active ? '#stop' : '#listen');
-    read.querySelector('span').textContent = active ? 'Stop' : 'Listen';
-    read.title = active ? 'Stop narration' : scene === 'letter'
+  function updateButton(button) {
+    const playing = active?.button === button;
+    const id = button.dataset.track || scene;
+    button.querySelector('use').setAttribute('href', playing ? '#stop' : '#listen');
+    button.querySelector('span').textContent = playing ? 'Stop' : button.dataset.label || 'Listen';
+    button.title = playing ? 'Stop narration' : id === 'letter'
+      ? 'Listen to Owl’s letter in English, then read it in Polish' : id === 'clues'
       ? 'Listen to the picnic clues in English, then Polish' : 'Listen in English, then Polish';
-    read.setAttribute('aria-label', read.title);
-    read.classList.toggle('reading', !!active);
-    read.style.removeProperty('--elapsed');
+    button.setAttribute('aria-label', button.title);
+    button.classList.toggle('reading', playing);
+    button.style.removeProperty('--elapsed');
   }
   function stop() {
     if (!active) return;
-    const previous = active.previous;
+    const {button, line} = active;
     clearTimeout(active.timeout);
     active = null;
     player.pause();
-    if (scene === 'letter') translate(previous, true);
-    updateButton();
+    line?.classList.remove('spoken');
+    updateButton(button);
   }
-  function play(onError) {
-    if (document.hidden || controls.hidden || read.hidden) return;
+  function play(onError, button = read, display = translate) {
+    if (document.hidden || (button === read && controls.hidden)) return;
     stop();
-    const turn = active = {onError, previous: language};
-    if (scene !== 'letter') translate('en');
-    read.classList.remove('needs-tap');
-    updateButton();
+    const id = button.dataset.track || scene;
+    const turn = active = {onError, button, display, page: storyPages[id]};
+    display('en');
+    if (id === 'letter') {
+      const container = button === read ? document.querySelector('#invitation') : document.querySelector('#dialog-letter');
+      turn.lines = container.querySelectorAll('h2, h3, p');
+    }
+    button.classList.remove('needs-tap');
+    updateButton(button);
     // A browser can leave play() pending indefinitely when its media loader
     // loses the connection. Keep the written version and replay available.
     turn.timeout = setTimeout(() => {
       if (active === turn && !player.currentTime) fail(new Error('Audio stalled'));
     }, 10000);
-    player.src = 'assets/narration/' + scene + '.mp3';
+    player.src = 'assets/narration/' + id + '.mp3';
     player.play().then(() => {
       if (active !== turn) return;
       clearTimeout(turn.timeout);
       turn.started = true;
-      // Keep the full letter visible until its spoken clues actually start.
-      if (scene === 'letter') translate('en', true);
+      sync();
     }).catch(error => {
       if (active === turn) fail(error);
     });
   }
   function fail(error) {
     if (!active) return;
-    const report = active.onError;
+    const {button, onError} = active;
     stop();
-    read.classList.add('needs-tap');
-    report(error);
+    button.classList.add('needs-tap');
+    onError(error);
   }
   player.addEventListener('error', () => { if (player.error) fail(player.error); });
   function sync() {
     if (!active?.started || !player.duration) return;
-    translate(player.currentTime >= storyPages[scene].cue ? 'pl' : 'en');
-    read.style.setProperty('--elapsed', (100*player.currentTime/player.duration)+'%');
+    const {page, button, lines} = active;
+    const t = player.currentTime;
+    if (page.cue != null) active.display(t >= page.cue ? 'pl' : 'en');
+    if (lines) {
+      const line = lines[page.paragraphs.filter(time => t >= time).length];
+      if (line !== active.line) {
+        active.line?.classList.remove('spoken');
+        line?.classList.add('spoken');
+        active.line = line;
+      }
+    }
+    button.style.setProperty('--elapsed', (100*t/player.duration)+'%');
   }
   player.addEventListener('timeupdate', sync);
   player.addEventListener('ended', () => {
     if (!active || !player.ended) return;
-    translate('pl');
+    active.display('pl');
     stop();
   });
 
@@ -150,12 +168,13 @@ const Narrator = (() => {
       language = null;
       caption = display;
       read.classList.remove('needs-tap');
-      read.hidden = !storyPages[id].cue;
+      read.hidden = false;
       controls.hidden = hide;
       translate('en');
-      updateButton();
+      updateButton(read);
     },
     get reading() { return !!active; },
+    get dialogReading() { return !!active && active.button !== read; },
     translate, play, stop
   };
 })();

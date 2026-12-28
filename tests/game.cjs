@@ -70,37 +70,46 @@ async function run() {
         return el.currentSrc.endsWith('/narration/'+name+'.mp3') && el.currentTime>0 && !el.paused && !el.muted && el.volume>0;
       },scene);
     }
-    async function checkClues(auto) {
+    async function checkLetter(auto) {
       if (!auto) await click('#read');
       await waitForAudio('letter');
       assert.equal(await $('#invitation').getAttribute('lang'),'en');
-      assert.match(await $('#invitation').innerText(),/A loaf to share/);
-      await capture('clues-en',390,844);
+      assert.match(await $('#invitation').innerText(),/Can you keep a secret/);
+      assert.equal(await $('#letter-body p').count(),3);
+      await capture('letter-start',390,844);
       await $('#narration').evaluate(el=>{el.playbackRate=4;});
-      await page.waitForSelector('#invitation[lang="pl"] .clue');
-      assert.match(await $('#invitation').innerText(),/Czerwone jabłko/);
-      await capture('clues-pl',320,568);
+      await page.waitForSelector('#letter-body p:nth-child(2).spoken');
+      assert.match(await $('#invitation').innerText(),/surprise Squirrel with a birthday picnic/);
+      assert.match(await $('#invitation').innerText(),/old oak with the key/);
+      await capture('letter-mid',390,844);
+      await page.waitForSelector('#letter-body p:last-child.spoken');
       await page.waitForFunction(()=>document.querySelector('#narration').ended);
       assert.equal(await $('#read').innerText(),'Listen');
-      assert.match(await $('#invitation').innerText(),/surprise Squirrel with a birthday picnic/);
+      assert.equal(await $('#invitation .spoken').count(),0);
+      assert.match(await $('#invitation').innerText(),/Umiesz dochować tajemnicy/);
+      assert.match(await $('#invitation').innerText(),/z kluczem/);
+      assert.ok(await $('#begin').isVisible());
+      await capture('letter-after',320,568);
+      await click('[data-lang="en"]');
       await $('#narration').evaluate(el=>{el.playbackRate=1;});
-      console.log('Opening clues in English and Polish, then full letter restored.');
+      console.log('Full letter through every paragraph, translation, and manual continuation passed.');
     }
     assert.ok(await $('#read').isVisible());
     await page.waitForFunction(()=>document.querySelector('#read.needs-tap') || document.querySelector('#narration').currentTime>0);
     const autoplay = await $('#read.reading').count() > 0;
     console.log('Opening playback:',autoplay ? 'automatic' : 'tap required');
-    if (flag('narrate')) await checkClues(autoplay);
+    if (flag('narrate')) await checkLetter(autoplay);
     else if (autoplay) await click('#read');
     await capture('start');
     assert.match(await $('#invitation').innerText(),/surprise Squirrel with a birthday picnic/);
     assert.equal(await $('#speak').count(),0);
     assert.ok(await $('#letter').isHidden());
-    assert.match(await $('#read').getAttribute('aria-label'),/picnic clues/);
+    assert.match(await $('#read').getAttribute('aria-label'),/Owl’s letter/);
     await click('#read');
     await waitForAudio('letter');
     await click('[data-lang="pl"]');
     assert.ok(await $('#narration').evaluate(el=>el.paused));
+    assert.equal(await $('#invitation .spoken').count(),0);
     assert.match(await $('#invitation').innerText(),/Umiesz dochować tajemnicy/);
     await capture('letter-pl',390,844);
     await capture('letter-small-pl',320,568);
@@ -222,6 +231,28 @@ async function run() {
       console.log(scene,'English, Polish, replay and text controls passed.');
     }
     if (flag('narrate')) {
+      await click('#letter');
+      await click('[data-track="letter"]');
+      await waitForAudio('letter');
+      await $('#narration').evaluate(el=>{el.playbackRate=4;});
+      await page.waitForSelector('#dialog-letter p.spoken');
+      await capture('envelope-reading');
+      await page.waitForSelector('#translation[open]');
+      assert.match(await $('#translation').innerText(),/Umiesz dochować tajemnicy/);
+      await click('[data-track="clues"]');
+      await waitForAudio('clues');
+      assert.match(await $('#clues').innerText(),/A loaf to share/);
+      await $('#narration').evaluate(el=>{el.playbackRate=4;});
+      await page.waitForSelector('#clues[lang="pl"]');
+      assert.match(await $('#clues').innerText(),/Czerwone jabłko/);
+      await capture('envelope-clues');
+      await click('[data-track="letter"]');
+      await waitForAudio('letter');
+      assert.ok(await $('#clues').isHidden());
+      await click('.close');
+      await page.waitForFunction(()=>document.querySelector('#narration').paused);
+      assert.equal(await $('#place').innerText(),'The Bakery');
+      console.log('Envelope replay, separate bilingual picnic clues and close passed.');
       await click('#settings');
       await click('#auto-read');
       await click('.close');
@@ -301,7 +332,7 @@ async function run() {
     await click('#back');
     await click('#restart');
     await click('#confirm');
-    if (flag('narrate')) await checkClues(true);
+    if (flag('narrate')) await checkLetter(true);
     await page.setViewportSize(web ? {width:393,height:727} : {width:1280,height:800});
     await click('#begin');
     assert.equal(await $('#answer strong').innerText(),'chleb');

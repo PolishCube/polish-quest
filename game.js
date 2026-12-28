@@ -211,7 +211,7 @@ function showStory() {
   const stage = current();
   const id = !state.started ? 'letter' : !stage ? 'birthday' : state.won ? stage.after : stage.before;
   const testing = !!stage && state.started && !state.won && state.recall && !hint;
-  Narrator.show(id, testing, (lang, [first, second]) => {
+  Narrator.show(testing ? id + '-intro' : id, (lang, [first, second]) => {
     if (id === 'letter') {
       $('#invitation').lang = lang;
       $('#letter-title').textContent = first;
@@ -220,7 +220,8 @@ function showStory() {
       return;
     }
     $('#place').textContent = stage?.name || 'The Secret Garden';
-    $('#goal').lang = $('#story').lang = lang;
+    $('#story').lang = lang;
+    $('#goal').lang = testing ? 'en' : lang;
     $('#goal').innerHTML = !stage || state.won ? first : second;
     $('#story').textContent = !stage ? '' : state.won ? second : first;
     if (!stage) {
@@ -414,7 +415,7 @@ function settings() {
     <h3>How to play</h3>
     <p>Help Owl surprise Squirrel on her birthday. During the quest, tap the envelope to see the picnic plan.</p>
     <p>Tap Listen to hear Owl’s letter in English. Its Polish translation follows on screen. Choose EN or PL to read at your own pace, then head to the bakery when you’re ready.</p>
-    <p>The picnic clues in the envelope and each scene play in English, then Polish. If answers are hidden, choose Show word to unlock the narration.</p>
+    <p>Each place and the picnic clues in the envelope play in English, then Polish. With answers hidden, you’ll hear a clue when you arrive. Choose Show word for the full reading and the Polish answer.</p>
     <p>Tap the speaker to hear a word, then tap the microphone. When you see “Listening”, say the word in Polish.</p>
     <p>The microphone stops after one try. Speech is checked on this device. You can also type without accent marks.</p>
     ${state.started && current() && (!state.recall || hint || state.won) ? `<h3>Pronunciation tip</h3><p>${current().tip}</p>` : ''}
@@ -472,10 +473,10 @@ document.addEventListener('click', e => {
       hint = true;
       drawAnswer();
       showStory();
+      if (state.narrate) readStory();
       break;
     case 'speak': speak(); break;
     case 'switch':
-      stopVoice();
       stopListening();
       notice();
       typing = !typing;
@@ -527,7 +528,6 @@ actions.addEventListener('submit', e => {
   e.preventDefault();
   check($('#typed').value, false);
 });
-actions.addEventListener('input', stopVoice);
 document.addEventListener('keydown', e => {
   if (modal.open || e.repeat) return;
   if (e.key === 'Escape') {

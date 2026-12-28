@@ -4,7 +4,8 @@
 // the written translation appears when the English reading finishes.
 const storyPages = {
   bakery: {
-    cue: 7.845,
+    cue: 8.205,
+    intro: {cue: 5.51},
     en: ['One loaf will make sandwiches for everyone at the picnic.', 'Ask for <em>bread</em> in Polish.'],
     pl: ['Jeden bochenek wystarczy na kanapki dla wszystkich na pikniku.', 'Poproś po polsku o <em>chleb</em>.']
   },
@@ -14,7 +15,8 @@ const storyPages = {
     pl: ['Bochenek dla wszystkich!', '„Dla Wiewiórki? Jej ulubione jabłka rosną tuż za zakrętem!”']
   },
   orchard: {
-    cue: 7.155,
+    cue: 7.515,
+    intro: {cue: 3.155, en: 'Squirrel’s favourite treat!', pl: 'Ulubiony przysmak Wiewiórki!'},
     en: ['A shiny red apple is Squirrel’s favourite treat.', 'Ask for an <em>apple</em>.'],
     pl: ['Czerwone jabłko to ulubiony przysmak Wiewiórki.', 'Poproś o <em>jabłko</em>.']
   },
@@ -24,7 +26,8 @@ const storyPages = {
     pl: ['Prezent dla Wiewiórki!', 'Słyszysz cichutki głosik. „Tak mi się chce pić!”']
   },
   spring: {
-    cue: 7.98,
+    cue: 8.34,
+    intro: {cue: 5.87},
     en: ['Fawn needs a drink. A magic word will wake the spring.', 'Say <em>water</em> in Polish.'],
     pl: ['Sarenka chce pić. Magiczne słowo obudzi źródełko.', 'Powiedz po polsku „<em>woda</em>”.']
   },
@@ -34,7 +37,8 @@ const storyPages = {
     pl: ['Sarenka pije wodę!', '„Dziękuję! Znam skrót do drzewa Sowy.”']
   },
   owl: {
-    cue: 6.955,
+    cue: 7.315,
+    intro: {cue: 5.07},
     en: ['Fawn leads you to Owl at the old oak.', 'Ask Owl for the <em>key</em>.'],
     pl: ['Sarenka prowadzi cię do Sowy pod starym dębem.', 'Poproś Sowę o <em>klucz</em>.']
   },
@@ -44,7 +48,8 @@ const storyPages = {
     pl: ['Masz już klucz!', '„Przekręć go, a potem powiedz drzwiom, żeby się otworzyły” – szepcze Sowa.']
   },
   door: {
-    cue: 9.105,
+    cue: 9.465,
+    intro: {cue: 7.07},
     en: ['Click! The key turns. Now the door is listening for a Polish word.', 'Tell the door to <em>open</em>.'],
     pl: ['Klik! Klucz się obraca. Teraz drzwi czekają na polskie słowo.', 'Powiedz do drzwi „<em>otwórz</em>”.']
   },
@@ -68,6 +73,17 @@ const storyPages = {
       <p>Pod starym dębem poczekam na ciebie z kluczem.</p>`]
   }
 };
+
+// Memory mode keeps the bilingual story and the written English task. Each
+// short recording omits the Polish answer, even where it occurs in the clue.
+for (const [id, page] of Object.entries(storyPages)) {
+  if (!page.intro) continue;
+  storyPages[id + '-intro'] = {
+    cue: page.intro.cue,
+    en: [page.intro.en || page.en[0], page.en[1]],
+    pl: [page.intro.pl || page.pl[0], page.en[1]]
+  };
+}
 
 // One media element keeps playback on the same user-activated channel on phones.
 const Narrator = (() => {
@@ -105,7 +121,7 @@ const Narrator = (() => {
     updateButton(button);
   }
   function play(onError, button = read, display = translate) {
-    if (document.hidden || (button === read && controls.hidden)) return;
+    if (document.hidden) return;
     stop();
     const id = button.dataset.track || scene;
     const turn = active = {onError, button, display, page: storyPages[id]};
@@ -162,14 +178,13 @@ const Narrator = (() => {
   });
 
   return {
-    show(id, hide, display) {
+    show(id, display) {
       stop();
       scene = id;
       language = null;
       caption = display;
       read.classList.remove('needs-tap');
       read.hidden = false;
-      controls.hidden = hide;
       translate('en');
       updateButton(read);
     },

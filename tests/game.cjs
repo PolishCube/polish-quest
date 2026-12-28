@@ -70,6 +70,9 @@ async function run() {
         return el.currentSrc.endsWith('/narration/'+name+'.mp3') && el.currentTime>0 && !el.paused && !el.muted && el.volume>0;
       },scene);
     }
+    // WebKit can expose ended before dispatching the event that restores Listen.
+    const waitForEnding = () => page.waitForFunction(()=>
+      document.querySelector('#narration').ended && !document.querySelector('#read.reading'));
     async function checkLetter(auto) {
       if (!auto) await click('#read');
       await waitForAudio('letter');
@@ -83,7 +86,7 @@ async function run() {
       assert.match(await $('#invitation').innerText(),/old oak with the key/);
       await capture('letter-mid',390,844);
       await page.waitForSelector('#letter-body p:last-child.spoken');
-      await page.waitForFunction(()=>document.querySelector('#narration').ended);
+      await waitForEnding();
       assert.equal(await $('#read').innerText(),'Listen');
       assert.equal(await $('#invitation .spoken').count(),0);
       assert.match(await $('#invitation').innerText(),/Umiesz dochować tajemnicy/);
@@ -217,7 +220,7 @@ async function run() {
       await page.waitForSelector('#goal[lang="pl"]');
       assert.notEqual(await $('#goal').innerText(),english,scene);
       assert.equal(await $('[data-lang="pl"]').getAttribute('aria-pressed'),'true');
-      await page.waitForFunction(()=>document.querySelector('#narration').ended);
+      await waitForEnding();
       assert.equal(await $('#read').innerText(),'Listen');
       const saved=page.viewportSize();
       await capture(scene+'-pl',320,568);
@@ -317,13 +320,43 @@ async function run() {
     }
     await page.keyboard.press('Escape');
     await click('#challenge');
-    assert.equal(await $('#hint').count(),1);
-    assert.ok(await $('#reader').isHidden());
-    assert.ok(await $('#narration').evaluate(el=>el.paused));
-    await checkPlan(0);
-    await click('#hint');
-    assert.ok(await $('#read').isVisible());
-    assert.equal(await $('#answer strong').innerText(),'chleb');
+    const places = ['bakery','orchard','spring','owl','door'];
+    const polish = ['chleb','jabłko','woda','klucz','otwórz'];
+    for (const [i, place] of places.entries()) {
+      await waitForAudio(place+'-intro');
+      assert.ok(await $('#read').isVisible());
+      assert.ok(await $('#hint').isVisible());
+      assert.equal(await $('#answer strong').count(),0);
+      const task = await $('#goal').innerText();
+      assert.equal(await $('#story').getAttribute('lang'),'en');
+      if (!i) {
+        await click('#switch');
+        await $('#typed').fill('c');
+        await waitForAudio(place+'-intro');
+        await $('#typed').clear();
+      }
+      if (flag('narrate')) {
+        await $('#narration').evaluate(el=>{el.playbackRate=4;});
+        await page.waitForSelector('#story[lang="pl"]');
+        await waitForEnding();
+      } else await click('[data-lang="pl"]');
+      assert.equal(await $('#goal').innerText(),task);
+      assert.equal(await $('#goal').getAttribute('lang'),'en');
+      assert.ok(!(await $('#story').innerText()).toLowerCase().includes(polish[i]));
+      await capture('memory-'+place,320,568);
+      await click('#read');
+      await waitForAudio(place+'-intro');
+      if (!i) await checkPlan(0);
+      await click('#hint');
+      await waitForAudio(place);
+      assert.equal(await $('#answer strong').innerText(),polish[i]);
+      if (i < places.length-1) {
+        await $('#typed').fill(words[i]);
+        await $('#typed').press('Enter');
+        await click('#next');
+      }
+    }
+    console.log('All five memory arrivals, replay, typing and full readings after reveal passed.');
     await click('#settings');
     await click('#memory');
     await click('#sound');

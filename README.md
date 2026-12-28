@@ -5,10 +5,10 @@
 ## Install on a phone
 
 1. Open the game online. In Chrome on Android, choose **Install app** or **Add to Home screen**. On iPhone or iPad, open the link in Safari and choose **Share → Add to Home Screen**.
-2. Launch from the home-screen icon while online. The game saves about **9.5 MB** for the illustrated story, narration, typing and word recordings.
+2. Launch from the home-screen icon while online. The game saves about **10.1 MB** for the illustrated story, narration, typing and word recordings.
 3. Tap **Tap to speak** or choose **Settings → Save speech for offline play** to download another **36.5 MB**. Wait for **Ready offline, including speech** in Settings before switching to airplane mode.
 
-The complete offline copy is about **46.0 MB**. Transfer size and device storage can differ. The speech recognition files stay on demand until you start the microphone or save them in Settings. If the device clears its cache, reconnect once to download them again.
+The complete offline copy is about **46.6 MB**. Transfer size and device storage can differ. The speech recognition files stay on demand until you start the microphone or save them in Settings. If the device clears its cache, reconnect once to download them again.
 
 ## Updating the game
 
@@ -37,7 +37,7 @@ Use **Type instead** and press Enter to play without a mic. You can leave out Po
 
 Tap the envelope during play to replay the letter, listen to the picnic clues or check your progress. The picnic clues, five challenges, five rewards and birthday ending each have a bilingual recording. **Stop** interrupts the reading. **Listen** starts it again from English. If your browser pauses automatic playback, tap the highlighted **Listen** button. Turn off **Read aloud automatically** in Settings to play on demand. Starting the microphone stops the narration.
 
-In memory mode, **Show word** makes the challenge narration available. All five word examples are recorded and work offline. See [credits](credits.html) for sources and licences.
+In memory mode, each place opens with a clue in English, then Polish. The task stays on screen in English so you can recall the Polish word yourself. **Listen** replays the clue. **Show word** reveals the answer and makes the full recording available. Switching to typing keeps the narration playing. All five word examples are recorded and work offline. See [credits](credits.html) for sources and licences.
 
 The listener checks a small Polish vocabulary locally. It may confuse similar sounds. It does not give a pronunciation score. The microphone stops after each attempt and when you switch away. The game does not store or upload voice recordings. It saves progress and preferences in browser storage when available. The installed app, another browser and the original Windows copy may each have separate saves.
 

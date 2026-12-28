@@ -10,6 +10,12 @@
 
 The complete offline copy is about **45.4 MB**. Transfer size and device storage can differ. The speech recognition files stay on demand until you start the microphone or save them in Settings. If the device clears its cache, reconnect once to download them again.
 
+## Updating the game
+
+Open the game online. It checks for updates at launch, when you return or reconnect, and every 15 minutes while visible. A notice appears before the game reloads. You can finish your answer or recording or choose **Later**. If progress could not be saved, the game stays open.
+
+If you still see an older version, choose **Settings → Refresh game files**. For older installations without this button, open the [update page](https://polishcube.github.io/polish-quest/update.html) in the same browser. A refresh keeps your quest, Wordbook, preferences and downloaded speech when the speech model is unchanged. Leave the browser’s site data intact. A failed download leaves the previous offline copy available.
+
 ## Play
 
 1. Read Owl’s letter in **EN** or **PL** and choose **To the bakery**. The letter is text only. Tap the envelope during play to reread it and check your picnic plan.
@@ -40,6 +46,8 @@ The listener checks a small Polish vocabulary locally. It may confuse similar so
 Run `node tools/serve.cjs` from the repository root and open [the local game](http://127.0.0.1:8080/polish-quest/). The website runs from the root of `main` on GitHub Pages. Run `node tools/release.cjs` after edits and commit the updated `release.js`. Verify it with `node tools/release.cjs --check`. The service worker caches the story separately so changes to the game leave the same speech files in place.
 
 With Node, Playwright and Chrome available, run `node tests/game.cjs --web --voice --narrate`. This starts a local server, checks installability, disconnects the browser and tests every scene recording, language change, replay and word through a simulated microphone. Add `--save` to download speech recognition through Settings, `--pictures` for screenshots or supply the public HTTPS URL to test a deployment. To try another recording of **otwórz**, set `POLISH_OPEN_WAV` to its local path.
+
+Run `node tests/updates.cjs` with Chrome or add `--webkit` to simulate an update during play, a failed download, a manual refresh and a storage failure in a temporary browser profile.
 
 The web files are already built. To reproduce them, unpack [vosk-browser 0.0.8](https://registry.npmjs.org/vosk-browser/-/vosk-browser-0.0.8.tgz) in a work folder. Unpack [vosk-model-small-pl-0.22](https://alphacephei.com/vosk/models/vosk-model-small-pl-0.22.zip) there, rename the extracted model folder to `model`, and archive it with `tar -czf model.tar.gz model`. Run `node tools/pack-voice.cjs <work-folder>`. This creates the worker and the optional local-only archive used when opening index.html from disk. Then run `node tools/web-voice.cjs` to replace the dictation graph with the game's vocabulary and pack the compact web model. Repeat the latter step if you add new words to the grammar in `speech.js`. Regenerate the release manifest last.
 

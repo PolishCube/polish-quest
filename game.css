@@ -55,6 +55,18 @@ svg { display:block; width: 1.3em; height: 1.3em; fill:none; stroke: currentColo
   100% { transform: translate(-20px,-50px) scale(.6); }
 }
 
+#game-update {
+  position: fixed; z-index: 50; top: max(12px, env(safe-area-inset-top));
+  left: 50%; transform: translateX(-50%); width: max-content; max-width: 94vw;
+  display: flex; gap: 12px; align-items: center; padding: 5px 8px 5px 16px;
+  color: #fff3d2; background: #391d10; border: 2px solid #f6c77c; border-radius: 15px;
+  box-shadow: 0 4px 18px #0005; font-size: 16px; line-height: 1.35;
+}
+#game-update button {
+  min-height: 44px; padding: 0 12px; font-size: 16px; font-weight: 700;
+  color: #f6c77c; background: transparent; border: 0; text-decoration: underline;
+}
+#refresh-game { color: var(--green); min-height: 44px; font-size: 16px; text-align: left; }
 /* The game HUD */
 header {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;

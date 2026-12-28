@@ -105,15 +105,24 @@ const QuestApp = (() => {
     draw();
   }
 
+  async function startUpdates({blocked, busy}) {
+    try {
+      const {watchUpdates} = await import('./updates.js');
+      const updates = watchUpdates({
+        blocked: () => saving ? 'Wait for speech to finish downloading.' : blocked(),
+        busy
+      });
+      document.addEventListener('click', event => {
+        const button = event.target.closest('#refresh-game');
+        if (button) updates.refresh(button);
+      });
+      if (await updates.ready) return refresh();
+    } catch { /* Keep typing and listening available without offline support. */ }
+    status = 'Offline installation is unavailable here.';
+    draw();
+  }
+
   if (web) {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('controllerchange', refresh);
-      navigator.serviceWorker.register('./sw.js', {scope:'./',updateViaCache:'none'})
-        .then(()=>navigator.serviceWorker.ready).then(refresh).catch(()=>{
-          status = 'Couldn’t save the game. Reopen it online to retry.';
-          draw();
-        });
-    } else status = 'Offline installation is unavailable here.';
     window.addEventListener('beforeinstallprompt', e=>{
       e.preventDefault();
       installPrompt = e;
@@ -131,7 +140,7 @@ const QuestApp = (() => {
     });
     refresh();
   }
-  return {web, draw, async loadSpeech(signal, progress) {
+  return {web, draw, startUpdates, async loadSpeech(signal, progress) {
     if (saving) await saving;
     if (signal.aborted) throw Error('cancelled');
     return voiceFiles(signal, progress);

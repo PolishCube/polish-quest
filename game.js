@@ -54,6 +54,7 @@ const answer = $('#answer');
 const total = stages.length;
 const initial = {started: false, index: 0, won: false, learned: 0, recall: false, sound: true, narrate: true};
 let state = {...initial};
+let progressSaved = true;
 try {
   const saved = JSON.parse(localStorage.getItem(key));
   if (saved && Number.isInteger(saved.index) && saved.index >= 0 && saved.index <= total) {
@@ -67,10 +68,11 @@ try {
     state.learned = Math.max(saved.index + Number(state.won),
       Number.isInteger(saved.learned) ? Math.min(total, saved.learned) : 0);
   }
-} catch { /* Storage may be unavailable for local files. */ }
+} catch { progressSaved = false; }
 
 function save() {
-  try { localStorage.setItem(key, JSON.stringify(state)); } catch { /* Session-only play. */ }
+  try { localStorage.setItem(key, JSON.stringify(state)); progressSaved = true; }
+  catch { progressSaved = false; }
 }
 
 let typing = false, hint = false, phase = '', playing = null, timer, effects;
@@ -383,7 +385,7 @@ function settings() {
     <div class="setting"><label for="auto-read">Read aloud automatically</label><input id="auto-read" type="checkbox" role="switch" ${state.narrate ? 'checked' : ''}></div>
     <div class="setting"><label for="memory">Hide Polish answers</label><input id="memory" type="checkbox" role="switch" ${state.recall ? 'checked' : ''}></div>
     <div class="setting"><label for="sound">Sound effects</label><input id="sound" type="checkbox" role="switch" ${state.sound ? 'checked' : ''}></div>
-    ${QuestApp.web ? '<div id="offline"></div>' : ''}
+    ${QuestApp.web ? '<div id="offline"></div><button class="text-button" id="refresh-game">Refresh game files</button>' : ''}
     <h3>How to play</h3>
     <p>Help Owl surprise Squirrel on her birthday. During the quest, tap the envelope to see the picnic plan.</p>
     <p>At the bakery and beyond, Listen reads each scene in English, then Polish. Select EN or PL to change the text. If answers are hidden, choose Show word to unlock the narration.</p>
@@ -520,3 +522,12 @@ for (let i = 0; i < 23; i++) {
   $('#motes').append(mote);
 }
 render();
+if (QuestApp.web) QuestApp.startUpdates({
+  blocked: () => {
+    if (!progressSaved) return 'Saving is unavailable. Keep this game open.';
+    if ($('#typed')?.value) return 'Finish your answer first.';
+    if (phase) return 'Finish speaking first.';
+    return '';
+  },
+  busy: () => !!playing || !!document.querySelector('#read.reading')
+});

@@ -5,14 +5,25 @@ const prefix = 'polish-quest:' + root + ':';
 const core = prefix + 'app:' + questRelease.id;
 const speech = prefix + 'voice:' + questRelease.voiceId;
 
+// addAll replaces the listed files in one batch. A failed request leaves
+// the previous offline game intact, including during a manual refresh.
+async function downloadGame() {
+  const cache = await caches.open(core);
+  await cache.addAll([...questRelease.core, 'release.js'].map(file =>
+    new Request(new URL(file, self.registration.scope), {cache:'reload'})));
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(core);
-    // Do not block the first scene on the speech model. Only replace a complete release.
-    await cache.addAll([...questRelease.core, 'release.js'].map(file =>
-      new Request(new URL(file, root), {cache: 'no-cache'})));
-    await self.skipWaiting();
-  })());
+  event.waitUntil(downloadGame().then(() => self.skipWaiting()));
+});
+
+self.addEventListener('message', event => {
+  const port = event.ports[0];
+  if (event.data !== 'refresh-game' || !port || !event.source?.url?.startsWith(self.registration.scope)) return;
+  event.waitUntil(downloadGame().then(
+    () => port.postMessage('refreshed'),
+    () => port.postMessage('failed')
+  ));
 });
 
 self.addEventListener('activate', event => {
@@ -51,6 +62,15 @@ self.addEventListener('fetch', event => {
     const hit = await (await caches.open(core)).match(url);
     if (!hit) return fetch(req);
     const range = req.headers.get('Range');
-    return range && /\.(ogg|mp3)$/.test(url.pathname) ? audioRange(hit, range) : hit;
+    if (range && /\.(ogg|mp3)$/.test(url.pathname)) return audioRange(hit, range);
+    // Cache Storage owns the offline copy. Prevent a second copy in the
+    // browser's memory cache from outliving a same-version repair.
+    const headers = new Headers(hit.headers);
+    headers.set('Cache-Control', 'no-store');
+    if (headers.has('Content-Encoding')) {
+      headers.delete('Content-Encoding');
+      headers.delete('Content-Length');
+    }
+    return new Response(hit.body, {headers});
   })());
 });

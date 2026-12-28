@@ -124,7 +124,7 @@ function playWord(index, button) {
     voice.onerror = unavailable;
     synth.speak(voice);
   }
-  const audio = new Audio('assets/voice/' + stage.clip + (stage.clip === 'otworz' ? '.mp3' : '.ogg'));
+  const audio = new Audio('assets/voice/' + stage.clip + '.mp3');
   button.audio = audio;
   audio.onended = clear;
   audio.play().catch(synthesize);
@@ -201,7 +201,9 @@ function readStory() {
   stopListening();
   notice();
   Narrator.play(error => {
-    if (error.name !== 'NotAllowedError') notice('Audio unavailable. Use EN and PL to read this scene.');
+    if (error.name === 'NotAllowedError') {
+      if (state.started) notice('Tap Listen to start the narration.');
+    } else notice('Audio unavailable. Tap Listen to retry or use EN and PL to read.');
   });
 }
 
@@ -209,14 +211,23 @@ function showStory() {
   const stage = current();
   const id = !state.started ? 'letter' : !stage ? 'birthday' : state.won ? stage.after : stage.before;
   const testing = !!stage && state.started && !state.won && state.recall && !hint;
-  Narrator.show(id, testing, (lang, [first, second]) => {
+  Narrator.show(id, testing, (lang, [first, second], speaking) => {
     if (id === 'letter') {
       $('#invitation').lang = lang;
+      if (speaking) {
+        $('#place').textContent = lang === 'en' ? 'Picnic clues' : 'Wskazówki';
+        $('#letter-title').textContent = storyPages.apple[lang][0];
+        $('#letter-body').innerHTML = `
+          <p class="clue"><img src="${art('bread')}" alt="">${storyPages.loaf[lang][0]}</p>
+          <p class="clue"><img src="${art('fruit')}" alt="">${storyPages.orchard[lang][0]}</p>`;
+        return;
+      }
       $('#letter-title').textContent = first;
       $('#letter-body').innerHTML = second;
       $('#place').textContent = lang === 'en' ? 'A letter from Owl' : 'List od Sowy';
       return;
     }
+    $('#place').textContent = stage?.name || 'The Secret Garden';
     $('#goal').lang = $('#story').lang = lang;
     $('#goal').innerHTML = !stage || state.won ? first : second;
     $('#story').textContent = !stage ? '' : state.won ? second : first;
@@ -251,7 +262,6 @@ function render(animate = false) {
     if (!opening && stage) new Image().src = art(stages[state.index + 1]?.before || 'birthday');
   }
   $('#ribbon > svg use').setAttribute('href', opening ? '#mail' : '#pin');
-  $('#place').textContent = stage?.name || 'The Secret Garden';
   $('#item').src = art(stage?.item || 'basket');
   if (state.won) $('#goal').after($('#story'));
   else $('#goal').before($('#story'));
@@ -259,7 +269,7 @@ function render(animate = false) {
   drawActions();
   showStory();
   if (animate) celebrate();
-  if (state.narrate && !opening) readStory();
+  if (state.narrate) readStory();
 }
 
 function celebrate() {
@@ -388,7 +398,7 @@ function settings() {
     ${QuestApp.web ? '<div id="offline"></div><button class="text-button" id="refresh-game">Refresh game files</button>' : ''}
     <h3>How to play</h3>
     <p>Help Owl surprise Squirrel on her birthday. During the quest, tap the envelope to see the picnic plan.</p>
-    <p>At the bakery and beyond, Listen reads each scene in English, then Polish. Select EN or PL to change the text. If answers are hidden, choose Show word to unlock the narration.</p>
+    <p>Tap Listen for the picnic clues on Owl’s letter or to replay a scene. You’ll hear English first, then Polish. Select EN or PL to read at your own pace. If answers are hidden, choose Show word to unlock the narration.</p>
     <p>Tap the speaker to hear a word, then tap the microphone. When you see “Listening”, say the word in Polish.</p>
     <p>The microphone stops after one try. Speech is checked on this device. You can also type without accent marks.</p>
     ${state.started && current() && (!state.recall || hint || state.won) ? `<h3>Pronunciation tip</h3><p>${current().tip}</p>` : ''}
@@ -491,7 +501,11 @@ modal.addEventListener('change', e => {
   }
   save();
 });
-modal.addEventListener('close', () => { stopVoice(); $('#dialog-notice').hidden = true; });
+modal.addEventListener('close', () => {
+  // A restart can already be playing the opening by the time this event arrives.
+  if (playing && modal.contains(playing)) stopVoice();
+  $('#dialog-notice').hidden = true;
+});
 actions.addEventListener('submit', e => {
   e.preventDefault();
   check($('#typed').value, false);

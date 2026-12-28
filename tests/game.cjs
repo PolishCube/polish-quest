@@ -64,12 +64,43 @@ async function run() {
       }).map(el=>el.id||el.className));
       if (overflow.length) errors.push('Overflow in '+name+': '+overflow.join());
     }
+    async function waitForAudio(scene) {
+      await page.waitForFunction(name=>{
+        const el=document.querySelector('#narration');
+        return el.currentSrc.endsWith('/narration/'+name+'.mp3') && el.currentTime>0 && !el.paused && !el.muted && el.volume>0;
+      },scene);
+    }
+    async function checkClues(auto) {
+      if (!auto) await click('#read');
+      await waitForAudio('letter');
+      assert.equal(await $('#invitation').getAttribute('lang'),'en');
+      assert.match(await $('#invitation').innerText(),/A loaf to share/);
+      await capture('clues-en',390,844);
+      await $('#narration').evaluate(el=>{el.playbackRate=4;});
+      await page.waitForSelector('#invitation[lang="pl"] .clue');
+      assert.match(await $('#invitation').innerText(),/Czerwone jabłko/);
+      await capture('clues-pl',320,568);
+      await page.waitForFunction(()=>document.querySelector('#narration').ended);
+      assert.equal(await $('#read').innerText(),'Listen');
+      assert.match(await $('#invitation').innerText(),/surprise Squirrel with a birthday picnic/);
+      await $('#narration').evaluate(el=>{el.playbackRate=1;});
+      console.log('Opening clues in English and Polish, then full letter restored.');
+    }
+    assert.ok(await $('#read').isVisible());
+    await page.waitForFunction(()=>document.querySelector('#read.needs-tap') || document.querySelector('#narration').currentTime>0);
+    const autoplay = await $('#read.reading').count() > 0;
+    console.log('Opening playback:',autoplay ? 'automatic' : 'tap required');
+    if (flag('narrate')) await checkClues(autoplay);
+    else if (autoplay) await click('#read');
     await capture('start');
     assert.match(await $('#invitation').innerText(),/surprise Squirrel with a birthday picnic/);
     assert.equal(await $('#speak').count(),0);
     assert.ok(await $('#letter').isHidden());
-    assert.ok(await $('#read').isHidden());
+    assert.match(await $('#read').getAttribute('aria-label'),/picnic clues/);
+    await click('#read');
+    await waitForAudio('letter');
     await click('[data-lang="pl"]');
+    assert.ok(await $('#narration').evaluate(el=>el.paused));
     assert.match(await $('#invitation').innerText(),/Umiesz dochować tajemnicy/);
     await capture('letter-pl',390,844);
     await capture('letter-small-pl',320,568);
@@ -95,8 +126,13 @@ async function run() {
     }
     const sizes = [[1280,720],[1024,768],[820,1180],[430,932],[390,844],[360,640],[320,568],[844,390],[667,375],[568,320],[540,400]];
     for (const [w,h] of sizes) await capture('invitation'+w,w,h);
+    // Enter the bakery while the opening is still playing.
+    await click('#read');
+    await waitForAudio('letter');
     await click('#begin');
-    await page.waitForFunction(()=>!document.querySelector('#narration').paused);
+    await waitForAudio('bakery');
+    assert.equal(await $('#place').innerText(),'The Bakery');
+    assert.match(await $('#story').innerText(),/One loaf/);
     await click('#read');
     assert.ok(await $('#narration').evaluate(el=>el.paused));
     for (const [w,h] of sizes) {
@@ -164,10 +200,7 @@ async function run() {
     async function checkStory(scene, auto = true) {
       if (!flag('narrate')) return;
       if (!auto) await click('#read');
-      await page.waitForFunction(name=>{
-        const el=document.querySelector('#narration');
-        return el.currentSrc.endsWith('/narration/'+name+'.mp3') && el.currentTime>0 && !el.paused;
-      },scene);
+      await waitForAudio(scene);
       assert.equal(await $('#goal').getAttribute('lang'),'en',scene);
       const english=await $('#goal').innerText();
       assert.equal(await $('#read').innerText(),'Stop');
@@ -243,6 +276,8 @@ async function run() {
     if (flag('voice')) {
       for (let i=0;i<5;i++) {
         await click('li [data-voice="' + i + '"]');
+        const clip = await $('li [data-voice="' + i + '"]').evaluate(button=>button.audio.src);
+        assert.ok(clip.endsWith('/voice/'+words[i]+'.mp3'));
         await page.waitForFunction(()=>!document.querySelector('.playing'));
         const fallback = await $('#dialog-notice').isVisible();
         assert.ok(!fallback, 'Could not play word ' + i);
@@ -266,6 +301,7 @@ async function run() {
     await click('#back');
     await click('#restart');
     await click('#confirm');
+    if (flag('narrate')) await checkClues(true);
     await page.setViewportSize(web ? {width:393,height:727} : {width:1280,height:800});
     await click('#begin');
     assert.equal(await $('#answer strong').innerText(),'chleb');

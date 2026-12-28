@@ -59,6 +59,7 @@ const storyPages = {
     pl: ['Wszystkiego najlepszego, Wiewiórko!', '„Moje ulubione!” Wiewiórka przytula jabłko, a Sowa rozdaje wszystkim kanapki.']
   },
   letter: {
+    cue: 9.39,
     en: [document.querySelector('#letter-title').textContent, document.querySelector('#letter-body').innerHTML],
     pl: ['Umiesz dochować tajemnicy?', `
       <p>Zróbmy Wiewiórce niespodziankę! O zachodzie słońca urządzimy jej urodzinowy piknik w tajemniczym ogrodzie.</p>
@@ -75,32 +76,36 @@ const Narrator = (() => {
   const languages = controls.querySelectorAll('[data-lang]');
   let scene, language, caption, active;
 
-  function translate(lang) {
-    if (language === lang) return;
+  function translate(lang, force = false) {
+    if (!force && language === lang) return;
     language = lang;
     for (const button of languages) button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
-    caption(lang, storyPages[scene][lang]);
+    caption(lang, storyPages[scene][lang], !!active?.started);
   }
   function updateButton() {
     read.querySelector('use').setAttribute('href', active ? '#stop' : '#listen');
     read.querySelector('span').textContent = active ? 'Stop' : 'Listen';
-    read.title = active ? 'Stop narration' : 'Listen in English, then Polish';
+    read.title = active ? 'Stop narration' : scene === 'letter'
+      ? 'Listen to the picnic clues in English, then Polish' : 'Listen in English, then Polish';
     read.setAttribute('aria-label', read.title);
     read.classList.toggle('reading', !!active);
     read.style.removeProperty('--elapsed');
   }
   function stop() {
     if (!active) return;
+    const previous = active.previous;
     clearTimeout(active.timeout);
     active = null;
     player.pause();
+    if (scene === 'letter') translate(previous, true);
     updateButton();
   }
   function play(onError) {
     if (document.hidden || controls.hidden || read.hidden) return;
     stop();
-    translate('en');
-    const turn = active = {onError};
+    const turn = active = {onError, previous: language};
+    if (scene !== 'letter') translate('en');
+    read.classList.remove('needs-tap');
     updateButton();
     // A browser can leave play() pending indefinitely when its media loader
     // loses the connection. Keep the written version and replay available.
@@ -108,7 +113,13 @@ const Narrator = (() => {
       if (active === turn && !player.currentTime) fail(new Error('Audio stalled'));
     }, 10000);
     player.src = 'assets/narration/' + scene + '.mp3';
-    player.play().catch(error => {
+    player.play().then(() => {
+      if (active !== turn) return;
+      clearTimeout(turn.timeout);
+      turn.started = true;
+      // Keep the full letter visible until its spoken clues actually start.
+      if (scene === 'letter') translate('en', true);
+    }).catch(error => {
       if (active === turn) fail(error);
     });
   }
@@ -116,11 +127,12 @@ const Narrator = (() => {
     if (!active) return;
     const report = active.onError;
     stop();
+    read.classList.add('needs-tap');
     report(error);
   }
   player.addEventListener('error', () => { if (player.error) fail(player.error); });
   function sync() {
-    if (!active || !player.duration) return;
+    if (!active?.started || !player.duration) return;
     translate(player.currentTime >= storyPages[scene].cue ? 'pl' : 'en');
     read.style.setProperty('--elapsed', (100*player.currentTime/player.duration)+'%');
   }
@@ -137,6 +149,7 @@ const Narrator = (() => {
       scene = id;
       language = null;
       caption = display;
+      read.classList.remove('needs-tap');
       read.hidden = !storyPages[id].cue;
       controls.hidden = hide;
       translate('en');

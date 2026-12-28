@@ -159,6 +159,10 @@ nav { gap: 14px; }
 #read.reading::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 3px;
   width: var(--elapsed,0%); transition: width .24s linear; background: #ffed92; }
 #read:hover, #languages button[aria-pressed="false"]:hover { background-color: #791015; }
+.opening #read:not(.reading), #read.needs-tap {
+  background: linear-gradient(#fff6cb,#ffd78e); color: #67260d; box-shadow: 0 2px 3px #37050599;
+}
+#ribbon #read:not(.reading) svg { color: inherit; }
 dialog summary { font-size: 16px; color: var(--green); font-weight: 900; cursor: pointer; }
 .opening #card .paper { grid-template-columns: minmax(0,1fr) 1px 29%; }
 .opening .challenge, .opening .illustration, .opening .trail { display: none; }
@@ -166,6 +170,8 @@ dialog summary { font-size: 16px; color: var(--green); font-weight: 900; cursor:
 #invitation { padding: 4px 4% 5px; font-size: clamp(17px,1.32vw,20px); line-height: 1.32; }
 #letter-title { color: var(--green); }
 #letter-body p { margin-top: .42em; }
+#letter-body .clue { display: flex; align-items: center; gap: .7em; }
+.clue img { width: 2.65em; height: 2.65em; object-fit: contain; filter: drop-shadow(0 2px 1px #702d1133); }
 #letter-body b, #content p b { color: #a3381b; font-weight: 900; }
 .illustration {
   position: relative; margin: 0 auto; width: min(96%, clamp(106px, 15vh, 150px)); aspect-ratio: 1;
@@ -377,7 +383,7 @@ dialog li span { font-size: 16px; }
   nav { gap: 8px; }
   .complete .trail { display: none; }
   #ribbon { font-size: 16px; }
-  #game:not(.opening) #ribbon > svg { display: none; }
+  #ribbon > svg { display: none; }
   #invitation:lang(pl) { font-size: 15px; }
 }
 @media (max-width: 370px) {

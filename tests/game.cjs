@@ -1,0 +1,220 @@
+// Run with Node and Playwright. A temporary Chrome profile and a synthetic input stream
+// keep tests independent of saved games and physical recording devices.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+const fs = require('node:fs');
+const { chromium, webkit, devices } = require('playwright');
+const root = path.resolve(__dirname, '..');
+const output = path.join(__dirname, 'bin');
+const words = ['chleb', 'jablko', 'woda', 'klucz', 'otworz'];
+const flag = name => process.argv.includes('--' + name);
+const pictures = flag('pictures');
+const live = process.argv.find(s=>s.startsWith('https://'));
+const web = flag('web') || live;
+
+async function run() {
+  let server;
+  if (web && !live) {
+    server = require('../tools/serve.cjs')();
+    await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  }
+  const url = live || (web ? 'http://127.0.0.1:'+server.address().port+'/polish-quest/' :
+    pathToFileURL(path.join(root,'index.html')).href);
+  // A fresh regular profile supports Chrome's install checks. Incognito cannot install apps.
+  const browser = await (flag('webkit') ? webkit : chromium).launchPersistentContext('',{
+    ...(flag('webkit') ? {} : {channel:'chrome'}),
+    ...(web ? devices['Pixel 7'] : {viewport:{width:1440,height:900}}),
+    reducedMotion:'reduce'
+  });
+  try {
+    const page = browser.pages()[0] || await browser.newPage();
+    const errors = [];
+    page.on('pageerror', e => {errors.push(e.message); console.error(e.message);});
+    page.on('console', m => {if (m.type() === 'error') console.error(m.text().slice(0,270));});
+    page.on('request', r => {if (/^https?:/.test(r.url()) && !r.url().startsWith(url)) errors.push('External request ' + r.url());});
+    page.setDefaultTimeout(9500);
+    await page.addInitScript(() => {
+      window.denied = true;
+      const devices = navigator.mediaDevices || {};
+      if (!navigator.mediaDevices) Object.defineProperty(navigator,'mediaDevices',{value:devices});
+      Object.defineProperty(devices, 'getUserMedia', {configurable:true, value:async () => {
+        if (window.denied) throw new DOMException('No permission', 'NotAllowedError');
+        const context = window.testSource ??= new AudioContext();
+        await context.resume();
+        const dest = context.createMediaStreamDestination();
+        window.testDest = dest;
+        return dest.stream;
+      }});
+    });
+    await page.goto(url,{timeout:60000});
+    const $ = s => page.locator(s);
+    const click = s => $(s).click();
+    async function capture(name, width, height) {
+      if (width) await page.setViewportSize({width,height});
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all([...document.images].map(img => img.decode()));
+      });
+      if (pictures) await page.screenshot({path:path.join(output,name+'.png')});
+      const overflow = await page.evaluate(() => [...document.querySelectorAll('#game button, #goal, #answer, #typed')].filter(el => {
+        const b=el.getBoundingClientRect();
+        return b.x<0 || b.y<0 || b.right>innerWidth+1 || b.bottom>innerHeight+1 || el.scrollWidth>el.clientWidth+2;
+      }).map(el=>el.id||el.className));
+      if (overflow.length) errors.push('Overflow in '+name+': '+overflow.join());
+    }
+    await capture('start');
+    if (web) {
+      await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:90000});
+      assert.ok(await page.evaluate(()=>performance.getEntriesByType('resource').every(r=>!r.name.includes('polish.bin')&&!r.name.includes('vosk.js'))));
+      assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL),url+'sw.js');
+      if (!flag('webkit')) {
+        const cdp = await page.context().newCDPSession(page);
+        const result=await cdp.send('Page.getInstallabilityErrors');
+        console.log('Installability:', result.installabilityErrors);
+        assert.deepEqual(result.installabilityErrors, []);
+      }
+      await click('#settings');
+      await page.waitForFunction(()=>document.querySelector('#offline').textContent.includes('Ready offline for typing'));
+      await capture('web-offline');
+      if (flag('save')) {
+        await click('#save-voice');
+        await page.waitForFunction(()=>document.querySelector('#offline').textContent.includes('including speech'),null,{timeout:120000});
+      }
+      await click('.close');
+    }
+    for (const [w,h] of [[1280,720],[1024,768],[820,1180],[390,844],[360,640],[320,568],[844,390],[540,400]]) {
+      await capture('screen'+w,w,h);
+    }
+    await page.setViewportSize(web ? {width:393,height:727} : {width:1366,height:768});
+    console.log('Illustrations loaded, local Polish voice available:',await page.evaluate(()=>window.speechSynthesis?.getVoices().some(v=>v.localService && /^pl/i.test(v.lang))));
+    await click('#speak');
+    await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes(
+      window.AudioContext ? 'blocked' : 'type your answer'),null,{timeout:web?120000:12000});
+    // The rejection must leave typing available.
+    await capture('permission');
+    if (web) {
+      const info=await page.evaluate(async ()=>{
+        const result={};
+        for (const name of await caches.keys()) {
+          const cache=await caches.open(name);
+          let bytes=0;
+          for (const request of await cache.keys()) {
+            bytes += (await (await cache.match(request)).arrayBuffer()).byteLength;
+          }
+          result[name]=bytes;
+        }
+        return result;
+      });
+      console.log('Offline bytes:',info);
+      await page.context().setOffline(true);
+      await page.reload({waitUntil:'load'});
+      await page.waitForSelector('#speak');
+      assert.equal(await page.evaluate(async()=>{
+        try {await fetch('./unavailable-probe.txt');return false;} catch {return true;}
+      }),true);
+      const range = await page.evaluate(async()=>{
+        const r=await fetch('assets/voice/chleb.ogg',{headers:{Range:'bytes=0-1'}});
+        return [r.status,(await r.arrayBuffer()).byteLength];
+      });
+      assert.deepEqual(range,[206,2]);
+      await click('#settings');
+      await page.waitForFunction(()=>document.querySelector('#offline').textContent.includes('including speech'));
+      await click('.close');
+      console.log('Network disabled. All following checks run offline.');
+    }
+    await click('#switch');
+    await $('#typed').fill('bread');
+    await $('#typed').press('Enter');
+    assert.equal(await $('#next').count(),0);
+    await capture('typed');
+    for (let i=0;i<words.length;i++) {
+      await $('#typed').fill(i===0 ? 'Poproszę CHLEB!' : words[i]);
+      await $('#typed').press('Enter');
+      await $('#next').waitFor();
+      if(i===0) { await page.reload(); await $('#next').waitFor(); }
+      await capture('reward'+i);
+      await click('#next');
+      await capture('scene'+(i+1));
+      if(i===0) await click('#switch');
+      if(i===3) {
+        await capture('door-phone',390,844);
+        await page.setViewportSize({width:1366,height:768});
+      }
+    }
+    assert.equal(await $('.complete').count(),1);
+    await click('#wordbook');
+    assert.equal(await $('li:not(.locked)').count(),5);
+    await capture('book');
+    if (flag('voice')) {
+      for (let i=0;i<5;i++) {
+        await click('li [data-voice="' + i + '"]');
+        await page.waitForFunction(()=>!document.querySelector('.playing'));
+        const fallback = await $('#dialog-notice').isVisible();
+        if (i<4) assert.ok(!fallback, 'Could not play word ' + i);
+        console.log(words[i], fallback ? 'written pronunciation' : 'pronunciation played');
+      }
+    }
+    await page.keyboard.press('Escape');
+    await click('#challenge');
+    assert.equal(await $('#hint').count(),1);
+    await click('#hint');
+    assert.equal(await $('#answer strong').innerText(),'chleb');
+    await click('#settings');
+    await click('#memory');
+    await click('#sound');
+    await capture('settings',375,667);
+    await click('#restart');
+    await click('#back');
+    await click('#restart');
+    await click('#confirm');
+    await page.setViewportSize(web ? {width:393,height:727} : {width:1280,height:800});
+    assert.equal(await $('#answer strong').innerText(),'chleb');
+    console.log('Typed route, retry, save, dialogs, recall and reset passed.');
+    if (flag('voice')) {
+      await page.evaluate(()=>{window.denied=false;});
+      async function sample(file) {
+        const data=fs.readFileSync(file).toString('base64');
+        await click('#speak');
+        await page.waitForFunction(()=>document.querySelector('#notice').textContent.startsWith('Listening'),null,{timeout:35000});
+        await page.evaluate(async data=>{
+          const source = testSource.createBufferSource();
+          source.buffer = await testSource.decodeAudioData(Uint8Array.from(atob(data), c=>c.charCodeAt(0)).buffer);
+          source.connect(testDest);
+          source.start(testSource.currentTime + .3);
+        }, data);
+        await page.waitForFunction(()=>!document.querySelector('#speak.active'));
+        assert.ok(await page.evaluate(()=>testDest.stream.getTracks().every(t=>t.readyState==='ended')));
+        console.log(path.basename(file),await $('#goal').innerText(),await $('#notice').textContent());
+      }
+      const clip = n=>path.join(root,'assets/voice',words[n]+'.ogg');
+      await click('#speak');
+      await page.waitForFunction(()=>document.querySelector('#notice').textContent.startsWith('Listening'),null,{timeout:35000});
+      await click('#speak');
+      await page.waitForFunction(()=>!document.querySelector('#speak.active'));
+      assert.equal(await $('#next').count(),0,'Silence passed');
+      await click('#speak');
+      await page.waitForFunction(()=>document.querySelector('#notice').textContent.startsWith('Listening'));
+      await click('#wordbook');
+      assert.ok(await page.evaluate(()=>testDest.stream.getTracks().every(t=>t.readyState==='ended')));
+      await page.keyboard.press('Escape');
+      await sample(clip(2));
+      assert.equal(await $('#next').count(),0);
+      for (let i=0;i<4;i++) {
+        await sample(clip(i));
+        await $('#next').waitFor();
+        await click('#next');
+      }
+      if (process.env.POLISH_OPEN_WAV) {
+        await sample(process.env.POLISH_OPEN_WAV);
+        await $('#next').waitFor();
+        await click('#next');
+        assert.equal(await $('.complete').count(),1);
+      }
+      console.log('Local microphone pipeline and release passed.');
+    }
+    assert.deepEqual(errors,[]);
+    console.log('All checks passed.');
+  } finally {await browser.close();server?.close();}
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

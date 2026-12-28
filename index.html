@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#30190d">
+  <meta name="description" content="Say five words in Polish to collect a picnic and open the magic door.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Polish Quest">
+  <title>Polish Quest</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="assets/art/bread.webp">
+  <link rel="preload" as="image" href="assets/art/bakery.webp">
+  <link rel="stylesheet" href="game.css">
+  <script defer src="release.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="speech.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 3.8 5 3.4 2 4.6v15c3.4-1.3 7.5-.7 10 1.2 2.5-1.9 6.6-2.5 10-1.2v-15C19 3.4 15 3.8 12 6Zm0 0v14.3M6 9l2 .4m8-.1 2-.4M6 13l2 .4m8-.1 2-.4"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="m9 3 .6-1.5h4.8L15.5 4l2 .9 2.6-.7 2.2 4-1.9 2v3.4l1.9 2-2.2 4-2.6-.6-2.1 1-1 2.5H9.6l-1-2.5-2.1-1-2.6.6-2.2-4 1.9-2v-3.4l-1.9-2 2.2-4 2.6.7 2-.9Z"/><circle cx="12" cy="12" r="3.7"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="8.3" y="2" width="7.4" height="12.3" rx="3.7" fill="currentColor" stroke-width="1.4"/><path d="M4.5 10.8a7.5 7.5 0 0 0 15 0M12 18.3V22M8.7 22h6.6" stroke-width="2.1"/></symbol>
+    <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2.3"/><path d="M5 9h.2m3.2 0h.2m3.2 0h.2m3.2 0h.2m3.2 0h.2M5 12h.2m3.2 0h.2m3.2 0h.2m3.2 0h.2m3.2 0h.2M8 15.3h8"/></symbol>
+    <symbol id="listen" viewBox="0 0 24 24"><path d="m11 4-5.6 5H2v6h3.4l5.6 5Z" fill="currentColor"/><path d="M15 8a5.4 5.4 0 0 1 0 8m3.5-11.4a10 10 0 0 1 0 14.8" stroke-width="2.1"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" stroke-width="2.5"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor" rx="2.5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" stroke-width="2.5"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11" stroke-width="3"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"/><rect x="5" y="10" width="14" height="11" rx="2"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 23C10 20.5 3.5 14.6 3.5 9.4a8.5 8.5 0 1 1 17 0C20.5 14.6 14 20.5 12 23Zm0-10.4a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6Z"/></symbol>
+    <symbol id="replay" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 1 6" stroke-width="2.4"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C14.4 9.8 14.8 10 23 12c-8.2 2-8.6 2.2-11 12-2.4-9.8-2.8-10-11-12C9.2 10 9.6 9.8 12 0Z"/></symbol>
+    <symbol id="corner" viewBox="0 0 52 52"><path d="M2 52V26C3 14 14 19 14 14S3 11 2 2c9 1 7 12 12 12s0-11 12-12h26" stroke-width="1.6"/><path fill="currentColor" stroke="none" d="M17 17q8-2 12 12-14-4-12-12ZM8 25c8 4 4 12-2 16 4-8 1-9 2-16ZM25 8c4 8 12 4 16-2-8 4-9 1-16 2Z"/></symbol>
+  </svg>
+
+  <main id="game">
+    <div class="landscape" role="img" id="scene">
+      <div class="painting"><img id="picture" src="assets/art/bakery.webp" alt="" fetchpriority="high"><img id="reward" alt=""></div>
+      <div id="motes"></div>
+    </div>
+    <div class="vignette"></div>
+    <header>
+      <div class="identity">
+        <svg class="flag" viewBox="0 0 63 62" aria-hidden="true">
+          <defs>
+            <linearGradient id="silk"><stop stop-color="#f7dbb7"/><stop offset=".2" stop-color="#fffff9"/><stop offset=".61" stop-color="#ead9c8"/><stop offset="1" stop-color="#fffdea"/></linearGradient>
+            <linearGradient id="scarlet"><stop stop-color="#901125"/><stop offset=".2" stop-color="#fa2943"/><stop offset=".63" stop-color="#bd142c"/><stop offset="1" stop-color="#ff4654"/></linearGradient>
+          </defs>
+          <g transform="rotate(-10 30 32)">
+            <path d="M12 8Q22 .5 36 9T60 10l-6 15 4 14q-11 7-23-1T12 37Z" fill="url(#silk)" stroke="#512311" stroke-width="2.3" stroke-linejoin="round"/>
+            <path d="M12 22Q22 15 35 23t19.3 1.2L58 39q-11 7-23-1T12 37Z" fill="url(#scarlet)"/>
+            <path d="M12 56V6" stroke="#5d2c0a" stroke-width="6" stroke-linecap="round"/><path d="M11.5 55V6" stroke="#efb453" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="12" cy="6" r="4.6" fill="#e6a63d" stroke="#67390e" stroke-width="1.8"/><circle cx="11" cy="4.8" r="1.8" fill="#fff9bf"/>
+          </g>
+        </svg>
+        <div>
+          <h1>Polish Quest</h1>
+          <div id="progress"><span></span><div class="trail" aria-hidden="true"></div></div>
+        </div>
+      </div>
+      <nav aria-label="Game menu">
+        <button class="wood" id="wordbook" aria-label="Wordbook" title="Wordbook"><svg><use href="#book"/></svg><span>Wordbook</span></button>
+        <button class="wood" id="settings" aria-label="Settings and help" title="Settings and help"><svg><use href="#gear"/></svg></button>
+      </nav>
+    </header>
+
+    <div id="prize" aria-hidden="true"></div>
+    <section class="frame" id="card" aria-labelledby="goal">
+      <div class="paper">
+        <div class="ornaments" aria-hidden="true">
+          <svg><use href="#corner"/></svg><svg><use href="#corner"/></svg>
+          <svg><use href="#corner"/></svg><svg><use href="#corner"/></svg>
+        </div>
+        <div id="ribbon"><svg><use href="#pin"/></svg><span>The Bakery</span></div>
+        <div class="illustration" aria-hidden="true">
+          <img id="item" src="assets/art/bread.webp" alt="">
+          <svg><use href="#spark"/></svg><svg><use href="#spark"/></svg><svg><use href="#spark"/></svg>
+        </div>
+        <div class="challenge">
+          <h2 id="goal" aria-live="polite"></h2>
+          <div id="answer"></div>
+        </div>
+        <div class="rule" aria-hidden="true"></div>
+        <div id="actions"></div>
+      </div>
+    </section>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <dialog id="modal" class="frame" aria-labelledby="modal-title">
+    <div class="paper">
+      <button class="close" title="Close" aria-label="Close"><svg><use href="#close"/></svg></button>
+      <h2 id="modal-title"></h2>
+      <div id="content"></div>
+      <div id="dialog-notice" role="status" hidden></div>
+    </div>
+  </dialog>
+  <noscript>Please enable JavaScript to play Polish Quest.</noscript>
+</body>
+</html>

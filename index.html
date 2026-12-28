@@ -8,7 +8,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Polish Quest">
   <title>Polish Quest</title>
-  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    // Local files can play directly. Only websites can offer installation.
+    if (location.protocol !== 'file:') {
+      const manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = 'manifest.webmanifest';
+      document.head.append(manifest);
+    }
+  </script>
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="assets/art/bread.webp">
   <link rel="preload" as="image" href="assets/art/bakery.webp">

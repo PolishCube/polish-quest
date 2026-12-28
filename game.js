@@ -4,7 +4,10 @@ const stages = [
   {
     name: 'The Bakery', before: 'bakery', after: 'loaf', item: 'bread',
     scene: 'A smiling baker offers you a warm loaf.', reaction: 'The baker winks and gives you a thumbs-up.',
-    goal: 'Ask the baker for <em>bread</em>.', won: 'You got the bread!',
+    task: 'Bread for the sandwiches',
+    why: 'One loaf will make sandwiches for everyone at the picnic.',
+    goal: 'Ask for <em>bread</em> in Polish.', won: 'A loaf to share!',
+    then: '“For Squirrel? Her favourite apples grow just down the lane!”',
     word: 'chleb', english: 'bread', guide: 'khlep', clip: 'chleb',
     tip: 'Start with the “ch” in Scottish “loch”. The final b sounds like p.',
     next: 'To the orchard'
@@ -12,23 +15,32 @@ const stages = [
   {
     name: 'The Orchard', before: 'orchard', after: 'apple', item: 'fruit',
     scene: 'A farmer holds out a shiny red apple.', reaction: 'The farmer waves goodbye.',
-    goal: 'Ask for an <em>apple</em>.', won: 'An apple for the picnic!',
+    task: 'A birthday apple for Squirrel',
+    why: 'A shiny red apple is Squirrel’s favourite treat.',
+    goal: 'Ask for an <em>apple</em>.', won: 'A gift for Squirrel!',
+    then: 'On your way to the old oak, you hear a tiny voice. “I’m so thirsty!”',
     word: 'jabłko', english: 'apple', guide: 'YAP-koh', clip: 'jablko',
     tip: 'Say the j like the y in “yes”. Many speakers say this word as two quick beats.',
-    next: 'To the spring'
+    next: 'Find the voice'
   },
   {
     name: 'The Forest Spring', before: 'spring', after: 'water', item: 'drop',
     scene: 'A thirsty fawn stands by a dry stone spring.', reaction: 'The fountain fills with water and the fawn drinks.',
-    goal: 'Call up <em>water</em> for the fawn.', won: 'The spring flows again!',
+    task: 'Water for Fawn',
+    why: 'Fawn needs a drink. A magic word will wake the spring.',
+    goal: 'Say <em>water</em> in Polish.', won: 'Fawn takes a drink!',
+    then: '“Thank you! I know a shortcut to Owl’s tree. Follow me!”',
     word: 'woda', english: 'water', guide: 'VOH-dah', clip: 'woda',
     tip: 'Polish w sounds like English v. Keep both vowels short.',
-    next: 'Find the owl'
+    next: 'Follow Fawn'
   },
   {
     name: 'The Wise Owl', before: 'owl', after: 'key', item: 'gold-key',
     scene: 'An owl in spectacles carries a gold key.', reaction: 'The owl points you down a woodland path.',
-    goal: 'Ask the owl for the <em>key</em>.', won: 'You got the golden key!',
+    task: 'The key to the garden',
+    why: 'Fawn leads you to Owl at the old oak. The garden door is locked.',
+    goal: 'Ask Owl for the <em>key</em>.', won: 'The key is yours!',
+    then: '“Turn it, then tell the door to open in Polish,” whispers Owl.',
     word: 'klucz', english: 'key', guide: 'klooch', clip: 'klucz',
     tip: 'The u sounds like “oo” in “moon”. End with the ch in “cheese”.',
     next: 'To the door'
@@ -36,10 +48,13 @@ const stages = [
   {
     name: 'The Magic Door', before: 'door', after: 'opened', item: 'portal',
     scene: 'Golden light shines from a locked door in an ancient tree.', reaction: 'The door opens onto a sunlit garden.',
+    task: 'Open the magic door',
+    why: 'Click! The key turns. Now the door is listening for a Polish word.',
     goal: 'Tell the door to <em>open</em>.', won: 'The door swings open!',
+    then: '“Shh!” whispers Owl. “Here comes Squirrel!”',
     word: 'otwórz', english: 'open!', guide: 'OT-foosh',
     tip: 'Say “ot” as in “hot”, then “foosh”. You can also say “otwórz się” for “open up”.',
-    next: 'Step inside'
+    next: 'Surprise!'
   }
 ];
 
@@ -52,12 +67,14 @@ const modal = $('#modal');
 const actions = $('#actions');
 const answer = $('#answer');
 const total = stages.length;
-const initial = {index: 0, won: false, learned: 0, recall: false, sound: true};
+const initial = {started: false, index: 0, won: false, learned: 0, recall: false, sound: true};
 let state = {...initial};
 try {
   const saved = JSON.parse(localStorage.getItem(key));
   if (saved && Number.isInteger(saved.index) && saved.index >= 0 && saved.index <= total) {
     state.index = saved.index;
+    // Older saves can read the invitation once, then continue from their last scene.
+    state.started = saved.started === true || saved.index === total;
     state.won = saved.won === true && saved.index < total;
     state.recall = saved.recall === true;
     state.sound = saved.sound !== false;
@@ -150,7 +167,8 @@ function speaker(index) {
 }
 
 function drawProgress() {
-  $('#progress span').textContent = current() ? 'Quest ' + (state.index + 1) + ' of ' + total : 'All quests complete';
+  $('#progress span').textContent = !state.started ? 'A birthday picnic' :
+    current() ? 'Quest ' + (state.index + 1) + ' of ' + total : 'All quests complete';
   $('.trail').innerHTML = stages.map((_, i) => {
     const cls = i < state.index + Number(state.won) ? 'filled' : i === state.index ? 'here' : '';
     return `<i class="${cls}"></i>`;
@@ -158,9 +176,10 @@ function drawProgress() {
 }
 
 function drawAnswer() {
+  if (!state.started) return answer.replaceChildren();
   const stage = current();
   if (!stage) {
-    answer.innerHTML = '<span class="ending">All five words brought you to the picnic.</span>';
+    answer.innerHTML = '<span class="ending">“My favourite!” Squirrel hugs her apple as Owl passes the sandwiches around.</span>';
   } else if (state.recall && !hint && !state.won) {
     answer.innerHTML = `<button id="hint" class="text-button">${icon('spark')}Show word</button>${speaker(state.index)}`;
   } else {
@@ -170,7 +189,10 @@ function drawAnswer() {
 
 function drawActions() {
   const stage = current();
-  if (!stage) {
+  if (!state.started) {
+    const label = state.index || state.won ? 'Continue quest' : 'To the bakery';
+    actions.innerHTML = `<img src="${art('basket')}" alt=""><button class="primary" id="begin">${label}${icon('arrow')}</button>`;
+  } else if (!stage) {
     actions.innerHTML = `<button class="primary" id="again">${icon('replay')}Play again</button>
       <button class="text-button" id="challenge">${icon('spark')}Try from memory</button>`;
   } else if (state.won) {
@@ -188,24 +210,34 @@ function drawActions() {
 
 function render(animate = false) {
   const stage = current();
+  const opening = !state.started;
+  const picture = opening ? 'letter' : stage?.before || 'birthday';
   hint = false;
   notice();
   drawProgress();
-  game.classList.toggle('won', state.won);
+  game.classList.toggle('opening', opening);
+  game.classList.toggle('won', !opening && state.won);
   game.classList.toggle('complete', !stage);
   game.classList.toggle('typing', typing && !!stage && !state.won);
-  $('#scene').setAttribute('aria-label', stage ? (state.won ? stage.reaction : stage.scene)
-    : 'The owl and fawn share your picnic with a rabbit and a squirrel.');
-  $('#scene').style.setProperty('--wings', 'url("' + art(stage?.before || 'picnic') + '")');
+  $('#invitation').hidden = !opening;
+  $('#letter').hidden = opening;
+  $('#card').setAttribute('aria-labelledby', opening ? 'letter-title' : 'goal');
+  $('#scene').setAttribute('aria-label', opening ? 'Owl swoops over the village with a sealed letter in his beak.'
+    : stage ? (state.won ? stage.reaction : stage.scene)
+    : 'Squirrel hugs her birthday apple at a picnic with Owl, Fawn and Rabbit.');
+  $('#scene').style.setProperty('--wings', 'url("' + art(picture) + '")');
   if (!animate) {
-    $('#picture').src = art(stage?.before || 'picnic');
-    $('#reward').src = art(stage?.after || 'picnic');
-    // Prepare the next painting during play.
-    if (stage) new Image().src = art(stages[state.index + 1]?.before || 'picnic');
+    $('#picture').src = art(picture);
+    $('#reward').src = art(opening ? stage.before : stage?.after || picture);
+    if (!opening && stage) new Image().src = art(stages[state.index + 1]?.before || 'birthday');
   }
-  $('#ribbon span').textContent = stage?.name || 'The Secret Garden';
+  $('#ribbon use').setAttribute('href', opening ? '#mail' : '#pin');
+  $('#ribbon span').textContent = opening ? 'A letter from Owl' : stage?.name || 'The Secret Garden';
   $('#item').src = art(stage?.item || 'basket');
-  $('#goal').innerHTML = stage ? (state.won ? stage.won : stage.goal) : 'Brawo! You made it!';
+  $('#goal').innerHTML = stage ? (state.won ? stage.won : stage.goal) : 'Happy birthday, Squirrel!';
+  $('#story').textContent = stage ? (state.won ? stage.then : stage.why) : '';
+  if (state.won) $('#goal').after($('#story'));
+  else $('#goal').before($('#story'));
   drawAnswer();
   drawActions();
   if (animate) celebrate();
@@ -316,24 +348,39 @@ function showBook() {
   showDialog('Wordbook', `<p>${intro}</p><ol>${rows}</ol>`);
 }
 
+function showLetter() {
+  const completed = state.index + Number(state.won);
+  const tasks = stages.map((stage, i) => {
+    const done = i < completed;
+    const current = i === completed ? ' aria-current="step"' : '';
+    return `<li${current}><img src="${art(stage.item)}" alt=""><span>${stage.task}</span>
+      <span role="img" aria-label="${done ? 'Done' : 'To do'}" class="box${done ? ' checked' : ''}">${done ? icon('tick') : ''}</span></li>`;
+  }).join('');
+  showDialog('Owl’s letter', `${$('#letter-body').innerHTML}
+    <h3>Picnic plan · ${completed} of ${total}</h3><ol id="plan">${tasks}</ol>`);
+}
+
 function settings() {
   showDialog('Settings & help', `
     <div class="setting"><label for="memory">Hide Polish answers</label><input id="memory" type="checkbox" role="switch" ${state.recall ? 'checked' : ''}></div>
     <div class="setting"><label for="sound">Sound effects</label><input id="sound" type="checkbox" role="switch" ${state.sound ? 'checked' : ''}></div>
     ${QuestApp.web ? '<div id="offline"></div>' : ''}
     <h3>How to play</h3>
-    <p>Bring a picnic to the secret garden. Tap the speaker to hear a word, then tap the microphone. When you see “Listening”, say the word in Polish.</p>
+    <p>Help Owl surprise Squirrel on her birthday. During the quest, tap the envelope to see the picnic plan.</p>
+    <p>Tap the speaker to hear a word, then tap the microphone. When you see “Listening”, say the word in Polish.</p>
     <p>The microphone stops after one try. Speech is checked on this device. You can also type without accent marks.</p>
-    ${current() && (!state.recall || hint || state.won) ? `<h3>Pronunciation tip</h3><p>${current().tip}</p>` : ''}
+    ${state.started && current() && (!state.recall || hint || state.won) ? `<h3>Pronunciation tip</h3><p>${current().tip}</p>` : ''}
     <button class="text-button" id="restart">${icon('replay')}Restart the adventure</button>
     <a href="credits.html" target="_blank" rel="noopener">Credits</a>`);
   QuestApp.draw();
 }
 
-function restart(recall) {
+function restart(recall, skipLetter = false) {
   if (modal.open) modal.close();
   stopVoice();
   stopListening();
+  $('#prize').replaceChildren();
+  state.started = skipLetter;
   state.index = 0;
   state.won = false;
   state.recall = recall;
@@ -352,6 +399,13 @@ document.addEventListener('click', e => {
   if (button.classList.contains('close')) return modal.close();
   if (button.hasAttribute('data-voice')) return playWord(Number(button.dataset.voice), button);
   switch (button.id) {
+    case 'begin':
+      state.started = true;
+      save();
+      render();
+      ($('#next') || $('#speak')).focus({preventScroll: true});
+      break;
+    case 'letter': showLetter(); break;
     case 'wordbook': showBook(); break;
     case 'settings': settings(); break;
     case 'hint':
@@ -379,9 +433,9 @@ document.addEventListener('click', e => {
       if (!current()) celebrate();
       break;
     case 'again': restart(false); break;
-    case 'challenge': restart(true); break;
+    case 'challenge': restart(true, true); break;
     case 'restart':
-      showDialog('Restart quest?', `<p>You’ll return to the bakery. Your wordbook will keep all the words you’ve collected.</p>
+      showDialog('Restart quest?', `<p>You’ll return to Owl’s letter. Your wordbook will keep all the words you’ve collected.</p>
         <div class="confirm"><button class="text-button" id="back">Go back</button><button class="primary" id="confirm">Restart</button></div>`);
       break;
     case 'back': settings(); break;

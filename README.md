@@ -1,20 +1,21 @@
 # Polish Quest
 
-[Play Polish Quest](https://polishcube.github.io/polish-quest/) in your browser. Ask a baker for bread, help a thirsty fawn and open a magic door on the way to a secret picnic.
+[Play Polish Quest](https://polishcube.github.io/polish-quest/) in your browser. Owl needs your help to surprise Squirrel with a birthday picnic. Speak five Polish words to get bread for sandwiches, find Squirrel’s favourite apple and help your friends reach the secret garden before sunset.
 
 ## Install on a phone
 
 1. Open the game online. In Chrome on Android, choose **Install app** or **Add to Home screen**. On iPhone or iPad, open the link in Safari and choose **Share → Add to Home Screen**.
-2. Launch from the home-screen icon while online. The game saves about **6.5 MB** for the story, typing and listening.
+2. Launch from the home-screen icon while online. The game saves about **6.9 MB** for the story, typing and listening.
 3. Tap **Tap to speak** or choose **Settings → Save speech for offline play** to download another **36.5 MB**. Wait for **Ready offline, including speech** in Settings before switching to airplane mode.
 
-The complete offline copy is about **43 MB**. Transfer size and device storage can differ. The speech files stay on demand until you start the microphone or save them in Settings. If the device clears its cache, reconnect once to download them again.
+The complete offline copy is about **43.4 MB**. Transfer size and device storage can differ. The speech files stay on demand until you start the microphone or save them in Settings. If the device clears its cache, reconnect once to download them again.
 
 ## Play
 
-1. Tap the speaker beside the Polish word to hear it.
-2. Choose **Tap to speak** and allow microphone access. The first attempt takes a moment while the Polish speech model loads. Wait for **Listening** and say the word once. The game checks automatically after a pause. You can also press **Finish**.
-3. Watch the scene change. Choose the next destination to continue.
+1. Read Owl’s letter and choose **To the bakery**. Tap the envelope during play to reread the letter and check your picnic plan.
+2. Tap the speaker beside the Polish word to hear it.
+3. Choose **Tap to speak** and allow microphone access. The first attempt takes a moment while the Polish speech model loads. Wait for **Listening** and say the word once. The game checks automatically after a pause. You can also press **Finish**.
+4. Watch the scene change and follow each new clue. Choose **Surprise!** once the garden door opens.
 
 | Place | What to say | Meaning |
 | --- | --- | --- |

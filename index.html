@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#30190d">
-  <meta name="description" content="Say five words in Polish to collect a picnic and open the magic door.">
+  <meta name="description" content="Help Owl plan a surprise birthday picnic for Squirrel. Speak five Polish words on the way to the secret garden.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Polish Quest">
   <title>Polish Quest</title>
@@ -19,7 +19,7 @@
   </script>
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="assets/art/bread.webp">
-  <link rel="preload" as="image" href="assets/art/bakery.webp">
+  <link rel="preload" as="image" href="assets/art/letter.webp">
   <link rel="stylesheet" href="game.css">
   <script defer src="release.js"></script>
   <script defer src="app.js"></script>
@@ -28,6 +28,7 @@
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="1.5" y="4.5" width="21" height="15" rx="2"/><path d="m2 6 10 8L22 6M3 18l6-6m12 6-6-6"/><circle cx="12" cy="13" r="3" fill="#b92b25" stroke-width="1.4"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 3.8 5 3.4 2 4.6v15c3.4-1.3 7.5-.7 10 1.2 2.5-1.9 6.6-2.5 10-1.2v-15C19 3.4 15 3.8 12 6Zm0 0v14.3M6 9l2 .4m8-.1 2-.4M6 13l2 .4m8-.1 2-.4"/></symbol>
     <symbol id="gear" viewBox="0 0 24 24"><path d="m9 3 .6-1.5h4.8L15.5 4l2 .9 2.6-.7 2.2 4-1.9 2v3.4l1.9 2-2.2 4-2.6-.6-2.1 1-1 2.5H9.6l-1-2.5-2.1-1-2.6.6-2.2-4 1.9-2v-3.4l-1.9-2 2.2-4 2.6.7 2-.9Z"/><circle cx="12" cy="12" r="3.7"/></symbol>
     <symbol id="mic" viewBox="0 0 24 24"><rect x="8.3" y="2" width="7.4" height="12.3" rx="3.7" fill="currentColor" stroke-width="1.4"/><path d="M4.5 10.8a7.5 7.5 0 0 0 15 0M12 18.3V22M8.7 22h6.6" stroke-width="2.1"/></symbol>
@@ -46,7 +47,7 @@
 
   <main id="game">
     <div class="landscape" role="img" id="scene">
-      <div class="painting"><img id="picture" src="assets/art/bakery.webp" alt="" fetchpriority="high"><img id="reward" alt=""></div>
+      <div class="painting"><img id="picture" src="assets/art/letter.webp" alt="" fetchpriority="high"><img id="reward" alt=""></div>
       <div id="motes"></div>
     </div>
     <div class="vignette"></div>
@@ -70,6 +71,7 @@
         </div>
       </div>
       <nav aria-label="Game menu">
+        <button class="wood" id="letter" aria-label="Owl’s letter and picnic plan" title="Owl’s letter and picnic plan" hidden><svg><use href="#mail"/></svg></button>
         <button class="wood" id="wordbook" aria-label="Wordbook" title="Wordbook"><svg><use href="#book"/></svg><span>Wordbook</span></button>
         <button class="wood" id="settings" aria-label="Settings and help" title="Settings and help"><svg><use href="#gear"/></svg></button>
       </nav>
@@ -77,25 +79,34 @@
 
     <div id="prize" aria-hidden="true"></div>
     <section class="frame" id="card" aria-labelledby="goal">
+      <div id="notice" role="status" aria-live="polite" hidden></div>
       <div class="paper">
         <div class="ornaments" aria-hidden="true">
           <svg><use href="#corner"/></svg><svg><use href="#corner"/></svg>
           <svg><use href="#corner"/></svg><svg><use href="#corner"/></svg>
         </div>
-        <div id="ribbon"><svg><use href="#pin"/></svg><span>The Bakery</span></div>
+        <div id="ribbon"><svg><use href="#mail"/></svg><span>A letter from Owl</span></div>
+        <div id="invitation" hidden>
+          <h2 id="letter-title">Can you keep a secret?</h2>
+          <div id="letter-body">
+            <p>Let’s surprise Squirrel with a birthday picnic in the secret garden at sunset!</p>
+            <p>Will you bring <b>bread</b> to share and a <b>red apple</b> for Squirrel? It’s her favourite!</p>
+            <p>I’ll wait by the old oak with the key.</p>
+          </div>
+        </div>
         <div class="illustration" aria-hidden="true">
           <img id="item" src="assets/art/bread.webp" alt="">
           <svg><use href="#spark"/></svg><svg><use href="#spark"/></svg><svg><use href="#spark"/></svg>
         </div>
-        <div class="challenge">
-          <h2 id="goal" aria-live="polite"></h2>
+        <div class="challenge" aria-live="polite" aria-atomic="true">
+          <p id="story"></p>
+          <h2 id="goal"></h2>
           <div id="answer"></div>
         </div>
         <div class="rule" aria-hidden="true"></div>
         <div id="actions"></div>
       </div>
     </section>
-    <div id="notice" role="status" aria-live="polite" hidden></div>
   </main>
 
   <dialog id="modal" class="frame" aria-labelledby="modal-title">

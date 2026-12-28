@@ -56,14 +56,17 @@ async function run() {
         await document.fonts.ready;
         await Promise.all([...document.images].map(img => img.decode()));
       });
-      if (pictures) await page.screenshot({path:path.join(output,name+'.png')});
-      const overflow = await page.evaluate(() => [...document.querySelectorAll('#game button, #goal, #answer, #typed')].filter(el => {
+      if (pictures) await page.screenshot({path:path.join(output,name+'.png'),scale:'css'});
+      const overflow = await page.evaluate(() => [...document.querySelectorAll('#game button, #goal, #answer, #typed, #story, #invitation')].filter(el => {
         const b=el.getBoundingClientRect();
         return b.x<0 || b.y<0 || b.right>innerWidth+1 || b.bottom>innerHeight+1 || el.scrollWidth>el.clientWidth+2;
       }).map(el=>el.id||el.className));
       if (overflow.length) errors.push('Overflow in '+name+': '+overflow.join());
     }
     await capture('start');
+    assert.match(await $('#invitation').innerText(),/surprise Squirrel with a birthday picnic/);
+    assert.equal(await $('#speak').count(),0);
+    assert.ok(await $('#letter').isHidden());
     if (web) {
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:90000});
       assert.ok(await page.evaluate(()=>performance.getEntriesByType('resource').every(r=>!r.name.includes('polish.bin')&&!r.name.includes('vosk.js'))));
@@ -83,10 +86,22 @@ async function run() {
       }
       await click('.close');
     }
-    for (const [w,h] of [[1280,720],[1024,768],[820,1180],[390,844],[360,640],[320,568],[844,390],[540,400]]) {
+    const sizes = [[1280,720],[1024,768],[820,1180],[430,932],[390,844],[360,640],[320,568],[844,390],[667,375],[568,320],[540,400]];
+    for (const [w,h] of sizes) await capture('invitation'+w,w,h);
+    await click('#begin');
+    for (const [w,h] of sizes) {
       await capture('screen'+w,w,h);
     }
     await page.setViewportSize(web ? {width:393,height:727} : {width:1366,height:768});
+    async function checkPlan(n) {
+      await click('#letter');
+      assert.equal(await $('#plan li').count(),5);
+      assert.equal(await $('#plan .checked').count(),n);
+      assert.equal(await $('#plan [aria-current="step"]').count(),n===5 ? 0 : 1);
+      await capture('plan'+n);
+      await click('.close');
+    }
+    await checkPlan(0);
     console.log('Illustrations loaded, local Polish voice available:',await page.evaluate(()=>window.speechSynthesis?.getVoices().some(v=>v.localService && /^pl/i.test(v.lang))));
     await click('#speak');
     await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes(
@@ -125,24 +140,36 @@ async function run() {
     }
     await click('#switch');
     await $('#typed').fill('bread');
+    await checkPlan(0);
+    assert.equal(await $('#typed').inputValue(),'bread');
     await $('#typed').press('Enter');
     assert.equal(await $('#next').count(),0);
     await capture('typed');
     for (let i=0;i<words.length;i++) {
+      const reason = await $('#story').innerText();
+      assert.ok(reason.length>10);
       await $('#typed').fill(i===0 ? 'Poproszę CHLEB!' : words[i]);
       await $('#typed').press('Enter');
       await $('#next').waitFor();
       if(i===0) { await page.reload(); await $('#next').waitFor(); }
+      assert.notEqual(await $('#story').innerText(),reason);
+      await checkPlan(i+1);
       await capture('reward'+i);
       await click('#next');
       await capture('scene'+(i+1));
       if(i===0) await click('#switch');
       if(i===3) {
+        await capture('door-large-phone',412,915);
         await capture('door-phone',390,844);
-        await page.setViewportSize({width:1366,height:768});
+        if(!web) await page.setViewportSize({width:1366,height:768});
       }
     }
     assert.equal(await $('.complete').count(),1);
+    assert.equal(await $('#goal').innerText(),'Happy birthday, Squirrel!');
+    assert.match(await $('#picture').getAttribute('src'),/birthday\.webp/);
+    await capture('birthday-small',320,568);
+    await capture('birthday-wide',844,390);
+    await capture('birthday',393,727);
     await click('#wordbook');
     assert.equal(await $('li:not(.locked)').count(),5);
     await capture('book');
@@ -158,6 +185,7 @@ async function run() {
     await page.keyboard.press('Escape');
     await click('#challenge');
     assert.equal(await $('#hint').count(),1);
+    await checkPlan(0);
     await click('#hint');
     assert.equal(await $('#answer strong').innerText(),'chleb');
     await click('#settings');
@@ -169,6 +197,7 @@ async function run() {
     await click('#restart');
     await click('#confirm');
     await page.setViewportSize(web ? {width:393,height:727} : {width:1280,height:800});
+    await click('#begin');
     assert.equal(await $('#answer strong').innerText(),'chleb');
     console.log('Typed route, retry, save, dialogs, recall and reset passed.');
     if (flag('voice')) {
@@ -210,9 +239,24 @@ async function run() {
         await $('#next').waitFor();
         await click('#next');
         assert.equal(await $('.complete').count(),1);
+        await click('#again');
+        await $('#begin').waitFor();
+        await click('#wordbook');
+        assert.equal(await $('li:not(.locked)').count(),5);
+        await click('.close');
       }
       console.log('Local microphone pipeline and release passed.');
     }
+    // A saved game from before the invitation still resumes with the same reward.
+    await page.evaluate(()=>localStorage.setItem('polish-quest-v1',JSON.stringify({index:2,won:true,learned:4})));
+    await page.reload();
+    assert.match(await $('#begin').innerText(),/Continue quest/);
+    await click('#begin');
+    assert.equal(await $('#next').innerText(),'Follow Fawn');
+    await checkPlan(3);
+    await click('#wordbook');
+    assert.equal(await $('li:not(.locked)').count(),4);
+    console.log('Invitation, picnic checklist, birthday and saved game upgrade passed.');
     assert.deepEqual(errors,[]);
     console.log('All checks passed.');
   } finally {await browser.close();server?.close();}

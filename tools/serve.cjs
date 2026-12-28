@@ -8,7 +8,7 @@ const {questRelease} = require('node:vm').runInNewContext(
 const files = new Set([...questRelease.core,...questRelease.voice.map(v=>v.file),'sw.js','release.js']);
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css',
   '.webmanifest':'application/manifest+json','.webp':'image/webp','.png':'image/png',
-  '.ogg':'audio/ogg','.ttf':'font/ttf','.txt':'text/plain','.bin':'application/octet-stream'};
+  '.ogg':'audio/ogg','.mp3':'audio/mpeg','.ttf':'font/ttf','.txt':'text/plain','.bin':'application/octet-stream'};
 module.exports = () => http.createServer((req,res) => {
   const {pathname} = new URL(req.url,'http://localhost');
   const base = '/polish-quest/';

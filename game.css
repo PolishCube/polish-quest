@@ -134,6 +134,20 @@ nav { gap: 14px; }
 #ribbon::before { left: -24px; }
 #ribbon::after { right: -24px; transform: scaleX(-1); }
 #ribbon svg { color: #ffda87; width: 1.03em; height: 1.03em; }
+#ribbon:has(#reader:not([hidden])) { padding: 0 9px 0 17px; }
+#reader, #languages { display: flex; align-items: center; }
+#reader { margin-left: 5px; padding-left: 8px; gap: 8px; border-left: 1px solid #ffce83ad; }
+#reader button { font: 900 15px/1 var(--body); min-height: 34px; border-radius: 6px; }
+#reader button:focus-visible { outline-color: #fff3bb; outline-offset: 1px; }
+#languages { padding: 2px; border-radius: 8px; background: #641111a6; box-shadow: inset 0 1px 3px #460707a6; }
+#languages button { color: #ffecc0; font-size: 13px; min-width: 35px; min-height: 27px; }
+#languages button[aria-pressed="true"] { background: linear-gradient(#fff6cb,#ffd78e); color: #67260d; box-shadow: 0 2px 3px #37050599; }
+#read { gap: 5px; padding: 0 4px; position: relative; min-width: 74px; }
+#read svg { width: 19px; height: 19px; }
+#read.reading::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 3px;
+  width: var(--elapsed,0%); transition: width .24s linear; background: #ffed92; }
+#read:hover, #languages button[aria-pressed="false"]:hover { background-color: #791015; }
+dialog summary { font-size: 16px; color: var(--green); font-weight: 900; cursor: pointer; }
 .opening #card .paper { grid-template-columns: minmax(0,1fr) 1px 29%; }
 .opening .challenge, .opening .illustration, .opening .trail { display: none; }
 .opening #actions img { width: clamp(80px,12vh,118px); filter: drop-shadow(0 4px 3px #702d1140); }
@@ -304,7 +318,13 @@ dialog li span { font-size: 16px; }
   .won #story { grid-row: 3; margin: 3px 3% 0; }
   #game:not(.complete) :is(#goal,#answer) { grid-column: 2; margin: 0 0 0 10px; }
   #game:not(.opening,.complete) #actions { grid-row: 4; }
-  #ribbon { font-size: 19px; height: 40px; top: -28px; left: 50%; transform: translateX(-50%); padding: 0 18px; white-space: nowrap; }
+  #ribbon { font-size: 18px; height: 43px; top: -31px; left: 50%; transform: translateX(-50%); padding: 0 18px; white-space: nowrap; }
+  #ribbon { gap: 5px; }
+  #ribbon:has(#reader:not([hidden])) { padding: 0 7px 0 10px; }
+  #reader { margin-left: 2px; padding-left: 5px; gap: 4px; }
+  #reader #read { min-width: 65px; padding: 0; font-size: 14px; }
+  #languages button { min-width: 31px; min-height: 28px; }
+  .complete #goal:lang(pl) { font-size: clamp(18px,5.25vw,23px); }
   .illustration { width: 100%; }
   .challenge { padding: 0 0 0 10px; }
   #goal { font-size: clamp(21px,5.6vw,25px); }
@@ -344,11 +364,20 @@ dialog li span { font-size: 16px; }
   .illustration { width: 95%; }
   nav { gap: 8px; }
   .complete .trail { display: none; }
+  #ribbon { font-size: 16px; }
+  #game:not(.opening) #ribbon > svg { display: none; }
+  #invitation:lang(pl) { font-size: 15px; }
 }
 @media (max-width: 370px) {
   #game:not(.opening) .flag { display: none; }
   .wood { --side: 38px; }
   #invitation { padding: 0 1%; }
+  #ribbon { font-size: 15px; gap: 4px; }
+  #reader #read { min-width: 55px; gap: 3px; font-size: 13px; }
+  #reader #read svg { width: 15px; height: 15px; }
+  #languages button { min-width: 28px; font-size: 12px; }
+  #ribbon::before, #ribbon::after { display: none; }
+  #invitation:lang(pl) { font-size: 14px; }
 }
 @media (max-height: 640px) and (min-width: 681px), (max-height: 520px) {
   :root { --bottom: 13px; --panel: clamp(110px,23vh,142px); }
@@ -356,7 +385,10 @@ dialog li span { font-size: 16px; }
   #card { width: min(94%,800px); border-width: 2px; padding: 4px; border-radius: 20px; }
   #card .paper { min-height: calc(var(--panel) - 12px); padding: 14px; grid-template-columns: 14% minmax(0,1fr) 1px 32%; }
   .ornaments svg { width: 24px; height: 24px; }
-  #ribbon { font-size: 16px; height: 33px; padding: 0 18px; top: -25px; left: 6%; }
+  #ribbon { font-size: 16px; height: 37px; padding: 0 18px; top: -29px; left: 6%; }
+  #reader button { min-height: 27px; font-size: 14px; }
+  #languages button { min-height: 23px; font-size: 12px; min-width: 32px; }
+  #reader { gap: 4px; }
   #ribbon::before, #ribbon::after { top: 5px; }
   #invitation { font-size: 15px; padding: 3px 3% 0; line-height: 1.21; }
   #letter-body p { margin-top: .2em; }
@@ -394,6 +426,14 @@ dialog li span { font-size: 16px; }
   #typed { width: 65%; }
   #hint { gap: 0; }
   #hint svg { display: none; }
+}
+@media (max-width: 450px) and (max-height: 520px) {
+  #ribbon { left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  #ribbon > svg { display: none; }
+  #ribbon:has(#reader:not([hidden])) { padding: 0 6px 0 10px; }
+  #reader { margin: 0; padding-left: 3px; }
+  #reader #read { min-width: 57px; }
+  #languages button { min-width: 27px; }
 }
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

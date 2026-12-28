@@ -57,7 +57,8 @@ async function run() {
         await Promise.all([...document.images].map(img => img.decode()));
       });
       if (pictures) await page.screenshot({path:path.join(output,name+'.png'),scale:'css'});
-      const overflow = await page.evaluate(() => [...document.querySelectorAll('#game button, #goal, #answer, #typed, #story, #invitation')].filter(el => {
+      // The decorative ribbon tails deliberately extend beyond the banner. Measure its text and controls.
+      const overflow = await page.evaluate(() => [...document.querySelectorAll('#game button, #place, #goal, #answer, #typed, #story, #invitation')].filter(el => {
         const b=el.getBoundingClientRect();
         return b.x<0 || b.y<0 || b.right>innerWidth+1 || b.bottom>innerHeight+1 || el.scrollWidth>el.clientWidth+2;
       }).map(el=>el.id||el.className));
@@ -67,6 +68,12 @@ async function run() {
     assert.match(await $('#invitation').innerText(),/surprise Squirrel with a birthday picnic/);
     assert.equal(await $('#speak').count(),0);
     assert.ok(await $('#letter').isHidden());
+    assert.ok(await $('#read').isHidden());
+    await click('[data-lang="pl"]');
+    assert.match(await $('#invitation').innerText(),/Umiesz dochować tajemnicy/);
+    await capture('letter-pl',390,844);
+    await capture('letter-small-pl',320,568);
+    await click('[data-lang="en"]');
     if (web) {
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:90000});
       assert.ok(await page.evaluate(()=>performance.getEntriesByType('resource').every(r=>!r.name.includes('polish.bin')&&!r.name.includes('vosk.js'))));
@@ -89,6 +96,9 @@ async function run() {
     const sizes = [[1280,720],[1024,768],[820,1180],[430,932],[390,844],[360,640],[320,568],[844,390],[667,375],[568,320],[540,400]];
     for (const [w,h] of sizes) await capture('invitation'+w,w,h);
     await click('#begin');
+    await page.waitForFunction(()=>!document.querySelector('#narration').paused);
+    await click('#read');
+    assert.ok(await $('#narration').evaluate(el=>el.paused));
     for (const [w,h] of sizes) {
       await capture('screen'+w,w,h);
     }
@@ -103,7 +113,9 @@ async function run() {
     }
     await checkPlan(0);
     console.log('Illustrations loaded, local Polish voice available:',await page.evaluate(()=>window.speechSynthesis?.getVoices().some(v=>v.localService && /^pl/i.test(v.lang))));
+    await click('#read');
     await click('#speak');
+    assert.ok(await $('#narration').evaluate(el=>el.paused));
     await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes(
       window.AudioContext ? 'blocked' : 'type your answer'),null,{timeout:web?120000:12000});
     // The rejection must leave typing available.
@@ -122,10 +134,17 @@ async function run() {
         return result;
       });
       console.log('Offline bytes:',info);
-      await page.context().setOffline(true);
+      if (flag('online')) {
+        console.log('Continuing with the origin available.');
+      } else if (flag('webkit') && server) {
+        // Playwright WebKit on Windows can reject even cached navigations in
+        // offline mode. Cut the only origin instead and verify a cache miss.
+        server.close();
+        server.closeAllConnections();
+      } else await page.context().setOffline(true);
       await page.reload({waitUntil:'load'});
       await page.waitForSelector('#speak');
-      assert.equal(await page.evaluate(async()=>{
+      if (!flag('online')) assert.equal(await page.evaluate(async()=>{
         try {await fetch('./unavailable-probe.txt');return false;} catch {return true;}
       }),true);
       const range = await page.evaluate(async()=>{
@@ -133,10 +152,56 @@ async function run() {
         return [r.status,(await r.arrayBuffer()).byteLength];
       });
       assert.deepEqual(range,[206,2]);
+      assert.deepEqual(await page.evaluate(async()=>{
+        const r=await fetch('assets/narration/door.mp3',{headers:{Range:'bytes=0-7'}});
+        return [r.status,(await r.arrayBuffer()).byteLength];
+      }),[206,8]);
       await click('#settings');
       await page.waitForFunction(()=>document.querySelector('#offline').textContent.includes('including speech'));
       await click('.close');
-      console.log('Network disabled. All following checks run offline.');
+      if (!flag('online')) console.log('Origin unavailable. All following checks run offline.');
+    }
+    async function checkStory(scene, auto = true) {
+      if (!flag('narrate')) return;
+      if (!auto) await click('#read');
+      await page.waitForFunction(name=>{
+        const el=document.querySelector('#narration');
+        return el.currentSrc.endsWith('/narration/'+name+'.mp3') && el.currentTime>0 && !el.paused;
+      },scene);
+      assert.equal(await $('#goal').getAttribute('lang'),'en',scene);
+      const english=await $('#goal').innerText();
+      assert.equal(await $('#read').innerText(),'Stop');
+      await $('#narration').evaluate(el=>{el.playbackRate=4;});
+      await page.waitForSelector('#goal[lang="pl"]');
+      assert.notEqual(await $('#goal').innerText(),english,scene);
+      assert.equal(await $('[data-lang="pl"]').getAttribute('aria-pressed'),'true');
+      await page.waitForFunction(()=>document.querySelector('#narration').ended);
+      assert.equal(await $('#read').innerText(),'Listen');
+      const saved=page.viewportSize();
+      await capture(scene+'-pl',320,568);
+      await capture(scene+'-pl-wide',667,375);
+      await page.setViewportSize(saved);
+      await click('#read');
+      assert.equal(await $('#goal').innerText(),english);
+      await click('[data-lang="pl"]');
+      assert.ok(await $('#narration').evaluate(el=>el.paused));
+      await click('[data-lang="en"]');
+      console.log(scene,'English, Polish, replay and text controls passed.');
+    }
+    if (flag('narrate')) {
+      await click('#settings');
+      await click('#auto-read');
+      await click('.close');
+      await page.reload();
+      assert.ok(await $('#narration').evaluate(el=>el.paused && !el.currentSrc));
+      await checkStory('bakery',false);
+      await click('#settings');
+      assert.equal(await $('#auto-read').isChecked(),false);
+      await click('#auto-read');
+      await click('.close');
+      await click('#read');
+      await click('#answer .speaker');
+      assert.ok(await $('#narration').evaluate(el=>el.paused));
     }
     await click('#switch');
     await $('#typed').fill('bread');
@@ -151,11 +216,13 @@ async function run() {
       await $('#typed').fill(i===0 ? 'Poproszę CHLEB!' : words[i]);
       await $('#typed').press('Enter');
       await $('#next').waitFor();
+      await checkStory(['loaf','apple','water','key','opened'][i]);
       if(i===0) { await page.reload(); await $('#next').waitFor(); }
       assert.notEqual(await $('#story').innerText(),reason);
       await checkPlan(i+1);
       await capture('reward'+i);
       await click('#next');
+      await checkStory(['orchard','spring','owl','door','birthday'][i]);
       await capture('scene'+(i+1));
       if(i===0) await click('#switch');
       if(i===3) {
@@ -178,15 +245,18 @@ async function run() {
         await click('li [data-voice="' + i + '"]');
         await page.waitForFunction(()=>!document.querySelector('.playing'));
         const fallback = await $('#dialog-notice').isVisible();
-        if (i<4) assert.ok(!fallback, 'Could not play word ' + i);
+        assert.ok(!fallback, 'Could not play word ' + i);
         console.log(words[i], fallback ? 'written pronunciation' : 'pronunciation played');
       }
     }
     await page.keyboard.press('Escape');
     await click('#challenge');
     assert.equal(await $('#hint').count(),1);
+    assert.ok(await $('#reader').isHidden());
+    assert.ok(await $('#narration').evaluate(el=>el.paused));
     await checkPlan(0);
     await click('#hint');
+    assert.ok(await $('#read').isVisible());
     assert.equal(await $('#answer strong').innerText(),'chleb');
     await click('#settings');
     await click('#memory');
@@ -234,17 +304,15 @@ async function run() {
         await $('#next').waitFor();
         await click('#next');
       }
-      if (process.env.POLISH_OPEN_WAV) {
-        await sample(process.env.POLISH_OPEN_WAV);
-        await $('#next').waitFor();
-        await click('#next');
-        assert.equal(await $('.complete').count(),1);
-        await click('#again');
-        await $('#begin').waitFor();
-        await click('#wordbook');
-        assert.equal(await $('li:not(.locked)').count(),5);
-        await click('.close');
-      }
+      await sample(process.env.POLISH_OPEN_WAV || path.join(root,'assets/voice/otworz.mp3'));
+      await $('#next').waitFor();
+      await click('#next');
+      assert.equal(await $('.complete').count(),1);
+      await click('#again');
+      await $('#begin').waitFor();
+      await click('#wordbook');
+      assert.equal(await $('li:not(.locked)').count(),5);
+      await click('.close');
       console.log('Local microphone pipeline and release passed.');
     }
     // A saved game from before the invitation still resumes with the same reward.

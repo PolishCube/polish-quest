@@ -51,6 +51,6 @@ self.addEventListener('fetch', event => {
     const hit = await (await caches.open(core)).match(url);
     if (!hit) return fetch(req);
     const range = req.headers.get('Range');
-    return range && url.pathname.endsWith('.ogg') ? audioRange(hit, range) : hit;
+    return range && /\.(ogg|mp3)$/.test(url.pathname) ? audioRange(hit, range) : hit;
   })());
 });

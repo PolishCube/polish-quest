@@ -24,6 +24,7 @@
   <script defer src="release.js"></script>
   <script defer src="app.js"></script>
   <script defer src="speech.js"></script>
+  <script defer src="narration.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
@@ -85,13 +86,23 @@
           <svg><use href="#corner"/></svg><svg><use href="#corner"/></svg>
           <svg><use href="#corner"/></svg><svg><use href="#corner"/></svg>
         </div>
-        <div id="ribbon"><svg><use href="#mail"/></svg><span>A letter from Owl</span></div>
+        <div id="ribbon">
+          <svg aria-hidden="true"><use href="#mail"/></svg><span id="place">A letter from Owl</span>
+          <div id="reader" role="group" aria-label="Story controls">
+            <button id="read" hidden><svg aria-hidden="true"><use href="#listen"/></svg><span>Listen</span></button>
+            <div id="languages" role="group" aria-label="Story text">
+              <button data-lang="en" aria-label="Read in English" title="English" aria-pressed="true">EN</button>
+              <button data-lang="pl" aria-label="Read in Polish" title="Polski" aria-pressed="false">PL</button>
+            </div>
+          </div>
+        </div>
+        <audio id="narration" preload="none" hidden></audio>
         <div id="invitation" hidden>
           <h2 id="letter-title">Can you keep a secret?</h2>
           <div id="letter-body">
             <p>Let’s surprise Squirrel with a birthday picnic in the secret garden at sunset!</p>
             <p>Will you bring <b>bread</b> to share and a <b>red apple</b> for Squirrel? It’s her favourite!</p>
-            <p>I’ll wait by the old oak with the key.</p>
+            <p>I’ll wait by the old oak with the key to the garden.</p>
           </div>
         </div>
         <div class="illustration" aria-hidden="true">

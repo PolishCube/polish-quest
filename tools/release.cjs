@@ -6,10 +6,10 @@ const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name));
 const speech = ['assets/speech/vosk.js', 'assets/speech/polish.bin'];
 const core = [
-  'index.html','credits.html','manifest.webmanifest','game.css','game.js','app.js','speech.js',
+  'index.html','credits.html','manifest.webmanifest','game.css','game.js','app.js','speech.js','narration.js',
   'icon-180.png','icon-192.png','icon-512.png','maskable-512.png','assets/speech/Apache-2.0.txt',
-  ...['art','fonts','voice'].flatMap(dir=>fs.readdirSync(path.join(root,'assets',dir))
-    .filter(name=>name !== 'picnic.webp' && /\.(webp|ogg|ttf|txt)$/.test(name)).map(name=>'assets/'+dir+'/'+name))
+  ...['art','fonts','voice','narration'].flatMap(dir=>fs.readdirSync(path.join(root,'assets',dir))
+    .filter(name=>name !== 'picnic.webp' && /\.(webp|ogg|mp3|ttf|txt)$/.test(name)).map(name=>'assets/'+dir+'/'+name))
 ].sort();
 function version(list) {
   const digest = createHash('sha256');

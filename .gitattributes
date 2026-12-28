@@ -4,4 +4,5 @@
 *.ttf binary
 *.webp binary
 *.ogg binary
+*.mp3 binary
 assets/speech/vosk.js -text
